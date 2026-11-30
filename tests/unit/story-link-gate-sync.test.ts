@@ -14,7 +14,9 @@ function extractStoryLinks(source: string) {
   for (const m of source.matchAll(/<a class="timeline-item"[^>]*>/g)) {
     const tag = m[0];
     const href = tag.match(/href="\/(\w+)#(\w+)"/);
-    if (!href) continue;
+    if (!href) {
+      throw new Error(`timeline-item の href を解析できません: ${tag}`);
+    }
     const min = tag.match(/data-min-chapter="(\d+)"/);
     links.push({
       page: href[1],
@@ -46,6 +48,28 @@ describe("hasAnchor", () => {
     const src = '<section id="phase01"></section>';
     expect(hasAnchor(src, "phase01")).toBe(true);
     expect(hasAnchor(src, "missing999")).toBe(false);
+  });
+});
+
+describe("extractStoryLinks", () => {
+  it("正しいリンクを page / id / minChapter に抽出する", () => {
+    const src =
+      '<a class="timeline-item" href="/biology#bio02" data-min-chapter="9">x</a>';
+    expect(extractStoryLinks(src)).toEqual([
+      { page: "biology", id: "bio02", minChapter: 9 },
+    ]);
+  });
+
+  it("アンカーが欠けた href はスキップせず対象タグを示して失敗する", () => {
+    const src = '<a class="timeline-item" href="/biology#">x</a>';
+    expect(() => extractStoryLinks(src)).toThrow(
+      /href を解析できません.*\/biology#/
+    );
+  });
+
+  it("href 自体が無い項目も失敗する", () => {
+    const src = '<a class="timeline-item">x</a>';
+    expect(() => extractStoryLinks(src)).toThrow(/href を解析できません/);
   });
 });
 
