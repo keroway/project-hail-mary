@@ -284,6 +284,46 @@ test.describe("表示設定パネル: 開閉・トグル操作・localStorage �
     await expect(page.locator("html")).not.toHaveAttribute("data-motion");
   });
 
+  test("明示設定から「OS に合わせる」へ戻すと現在のOS設定を反映し、再読み込みとOS設定変更に追従する(#417)", async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/physics");
+    const html = page.locator("html");
+    await expect(html).toHaveAttribute("data-motion", "reduced");
+
+    await page.locator("#accessibility-toggle").click();
+    const system = page.locator(
+      '[data-ui-setting="motion"][data-ui-value="system"]'
+    );
+    await expect(system).toHaveAttribute("aria-pressed", "true");
+
+    await page
+      .locator('[data-ui-setting="motion"][data-ui-value="default"]')
+      .click();
+    await expect(html).not.toHaveAttribute("data-motion");
+    await expect(system).toHaveAttribute("aria-pressed", "false");
+
+    await system.click();
+    await expect(html).toHaveAttribute("data-motion", "reduced");
+    await expect(system).toHaveAttribute("aria-pressed", "true");
+    const stored = await page.evaluate(
+      (key) => window.localStorage.getItem(key),
+      STORAGE_KEY
+    );
+    expect(JSON.parse(stored ?? "{}")).toMatchObject({
+      motion: "system",
+      motionSource: "system",
+    });
+
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await expect(html).not.toHaveAttribute("data-motion");
+
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.reload();
+    await expect(html).toHaveAttribute("data-motion", "reduced");
+  });
+
   test.describe("OS の動き設定の変更イベント追従(#348)", () => {
     async function gotoWithStoredMotion(
       page: import("@playwright/test").Page,

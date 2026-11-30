@@ -239,6 +239,7 @@ const pageTransition = {
       <div class="accessibility-group">
         <div class="accessibility-label">動き</div>
         <div class="accessibility-options">
+          <button type="button" class="accessibility-option" data-ui-setting="motion" data-ui-value="system">OS に合わせる</button>
           <button type="button" class="accessibility-option" data-ui-setting="motion" data-ui-value="default">通常</button>
           <button type="button" class="accessibility-option" data-ui-setting="motion" data-ui-value="reduced">少なめ</button>
         </div>
@@ -351,7 +352,7 @@ const pageTransition = {
       const setting = button.getAttribute('data-ui-setting');
       const value = button.getAttribute('data-ui-value');
       const isActive = setting === 'motion'
-        ? getEffectiveMotion(prefs) === value
+        ? (followsSystemMotion(prefs) ? 'system' : getEffectiveMotion(prefs)) === value
         : setting !== null && prefs[setting as keyof UiPrefs] === value;
       button.setAttribute('aria-pressed', String(isActive));
       button.classList.toggle('is-active', isActive);
@@ -553,7 +554,7 @@ const pageTransition = {
         if (setting === null || value === null) return;
         prefs[setting as keyof UiPrefs] = value;
         if (setting === 'motion') {
-          prefs.motionSource = 'explicit';
+          prefs.motionSource = value === 'system' ? 'system' : 'explicit';
         }
         writeUiPrefs(prefs);
         applyUiPrefs(prefs);
