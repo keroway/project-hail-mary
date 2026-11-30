@@ -12,14 +12,17 @@ test.describe("表示設定パネル: 開閉・トグル操作・localStorage �
     const panel = page.locator("#accessibility-panel");
 
     await expect(toggle).toHaveAttribute("aria-expanded", "false");
+    await expect(toggle).toHaveAccessibleName("表示設定");
     await expect(panel).toBeHidden();
 
     await toggle.click();
     await expect(toggle).toHaveAttribute("aria-expanded", "true");
+    await expect(toggle).toHaveAccessibleName("表示設定");
     await expect(panel).toBeVisible();
 
     await toggle.click();
     await expect(toggle).toHaveAttribute("aria-expanded", "false");
+    await expect(toggle).toHaveAccessibleName("表示設定");
     await expect(panel).toBeHidden();
   });
 
