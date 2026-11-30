@@ -11,7 +11,10 @@ function read(file: string): string {
 // story.astro の timeline-item リンクを { href, minChapter } に抽出する。
 function extractStoryLinks(source: string) {
   const links: { page: string; id: string; minChapter: number | null }[] = [];
-  for (const m of source.matchAll(/<a class="timeline-item"[^>]*>/g)) {
+  // 属性順に依存せず、class に timeline-item を含む <a> を列挙する（#419）。
+  for (const m of source.matchAll(
+    /<a\b(?=[^>]*\bclass="[^"]*\btimeline-item\b[^"]*")[^>]*>/g
+  )) {
     const tag = m[0];
     const href = tag.match(/href="\/(\w+)#(\w+)"/);
     if (!href) {
@@ -65,6 +68,27 @@ describe("extractStoryLinks", () => {
     expect(() => extractStoryLinks(src)).toThrow(
       /href を解析できません.*\/biology#/
     );
+  });
+
+  it("href が class より前にあるリンクも抽出する", () => {
+    const src =
+      '<a href="/biology#bio02" data-min-chapter="9" class="timeline-item">x</a>';
+    expect(extractStoryLinks(src)).toEqual([
+      { page: "biology", id: "bio02", minChapter: 9 },
+    ]);
+  });
+
+  it("href が先頭で壊れたアンカーでも失敗として検出する", () => {
+    const src = '<a href="/physics#" class="timeline-item">x</a>';
+    expect(() => extractStoryLinks(src)).toThrow(/href を解析できません/);
+  });
+
+  it("class が複数でも timeline-item を含めば抽出し、無関係な a は無視する", () => {
+    const src =
+      '<a href="/x#y" class="nav">n</a><a class="card timeline-item" href="/physics#ph01">x</a>';
+    expect(extractStoryLinks(src)).toEqual([
+      { page: "physics", id: "ph01", minChapter: null },
+    ]);
   });
 
   it("href 自体が無い項目も失敗する", () => {
