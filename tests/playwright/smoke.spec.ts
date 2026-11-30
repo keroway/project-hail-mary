@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { isExpectedMainDocument404 } from "./expected-console-error";
 import { PAGES } from "./pages";
 
 for (const { path } of PAGES) {
@@ -21,16 +22,25 @@ for (const { path } of PAGES) {
 test("/404 ページがカスタム 404 コンテンツを表示する", async ({ page }) => {
   const errors: string[] = [];
   const pageErrors: string[] = [];
+  const path = "/this-page-does-not-exist-xyz";
+  let mainDocumentUrl = "";
   page.on("console", (msg) => {
-    // 404 ステータス自体が引き起こすネットワークエラーは想定内なので除外する
-    if (msg.type() === "error" && !msg.text().includes("404")) {
+    // メイン文書の 404 応答が引き起こすブラウザーのエラーだけを除外する(#414)
+    if (
+      msg.type() === "error" &&
+      !isExpectedMainDocument404(msg, mainDocumentUrl)
+    ) {
       errors.push(msg.text());
     }
   });
   // 未捕捉例外は 404 の想定内エラー除外とは分けて、常に収集する
   page.on("pageerror", (err) => pageErrors.push(err.message));
 
-  const response = await page.goto("/this-page-does-not-exist-xyz");
+  mainDocumentUrl = new URL(
+    path,
+    test.info().project.use.baseURL ?? "http://localhost:4321"
+  ).href;
+  const response = await page.goto(path);
   expect(response?.status()).toBe(404);
   await expect(page.locator("main")).toBeVisible();
   expect(errors).toEqual([]);
