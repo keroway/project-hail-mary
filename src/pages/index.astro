@@ -731,6 +731,8 @@ import { MAX_CHAPTER } from "../scripts/chapter";
     const numEl = document.getElementById('chapter-number') as HTMLInputElement | null;
     numEl?.addEventListener('change', () => setChapter(parseChapterInput(numEl.value)));
     numEl?.addEventListener('input', () => {
+      // 編集中の空欄は確定値を保持する（0 への正規化は change 時）。
+      if (numEl.value.trim() === '') return;
       const v = parseChapterInput(numEl.value);
       if (Number.isFinite(v)) setChapter(v);
     });
