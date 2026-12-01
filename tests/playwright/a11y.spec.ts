@@ -58,6 +58,39 @@ const STORAGE_KEY = "hailmary-chapter";
 const FULL_UNLOCK_CHAPTER = 30;
 
 /**
+ * 全解放ケースで解析前に表示を確認する、ページごとの SpoilerGate 数 (#448)。
+ * 読了章の設定が表示へ反映されないまま axe を実行すると、<template> 内の本文が
+ * 解析対象に入らず違反0件で通ってしまう。ゲートを追加・削除したらここも更新する。
+ */
+const EXPECTED_GATE_COUNTS: Record<(typeof PAGES)[number]["path"], number> = {
+  "/": 0,
+  "/story": 0,
+  "/physics": 2,
+  "/chemistry": 1,
+  "/biology": 2,
+  "/math": 1,
+  "/notes": 1,
+};
+
+/** 全ゲートが解放され、本文が表示されていることを assert する (#448) */
+async function expectAllGatesUnlocked(
+  page: import("@playwright/test").Page,
+  path: (typeof PAGES)[number]["path"]
+) {
+  const expected = EXPECTED_GATE_COUNTS[path];
+  const gates = page.locator(".spoiler-gate");
+  await expect(gates).toHaveCount(expected);
+  for (let i = 0; i < expected; i++) {
+    const gate = gates.nth(i);
+    await expect(gate).toHaveClass(/is-unlocked/);
+    await expect(gate.locator(".spoiler-gate-overlay")).toBeHidden();
+    await expect(
+      gate.locator(".spoiler-gate-content > *").first()
+    ).toBeVisible();
+  }
+}
+
+/**
  * 遷移・アニメーションを止め、スクロール連動の表示を最終状態へ固定する。
  * 上の「なぜ検査前にアニメーションを止めるのか」を参照。
  */
@@ -165,7 +198,9 @@ for (const { label, size } of VIEWPORTS) {
       test(`${path} ページに WCAG 2.2 AA の違反が無い（${label}ネタバレ全解放後）`, async ({
         page,
       }) => {
-        await expectNoA11yViolations(page, path, FULL_UNLOCK_CHAPTER);
+        await expectNoA11yViolations(page, path, FULL_UNLOCK_CHAPTER, {
+          prepare: (p) => expectAllGatesUnlocked(p, path),
+        });
       });
     }
 
