@@ -211,8 +211,8 @@ const pageTransition = {
     <section id="accessibility-panel" class="accessibility-panel" hidden aria-label="表示設定">
       <div class="accessibility-title">表示設定</div>
 
-      <div class="accessibility-group">
-        <div class="accessibility-label">文字サイズ</div>
+      <div class="accessibility-group" role="group" aria-labelledby="a11y-label-fontScale">
+        <div class="accessibility-label" id="a11y-label-fontScale">文字サイズ</div>
         <div class="accessibility-options">
           <button type="button" class="accessibility-option" data-ui-setting="fontScale" data-ui-value="default">標準</button>
           <button type="button" class="accessibility-option" data-ui-setting="fontScale" data-ui-value="large">大</button>
@@ -220,24 +220,24 @@ const pageTransition = {
         </div>
       </div>
 
-      <div class="accessibility-group">
-        <div class="accessibility-label">図の文字</div>
+      <div class="accessibility-group" role="group" aria-labelledby="a11y-label-diagramScale">
+        <div class="accessibility-label" id="a11y-label-diagramScale">図の文字</div>
         <div class="accessibility-options">
           <button type="button" class="accessibility-option" data-ui-setting="diagramScale" data-ui-value="default">標準</button>
           <button type="button" class="accessibility-option" data-ui-setting="diagramScale" data-ui-value="large">大きめ</button>
         </div>
       </div>
 
-      <div class="accessibility-group">
-        <div class="accessibility-label">コントラスト</div>
+      <div class="accessibility-group" role="group" aria-labelledby="a11y-label-contrast">
+        <div class="accessibility-label" id="a11y-label-contrast">コントラスト</div>
         <div class="accessibility-options">
           <button type="button" class="accessibility-option" data-ui-setting="contrast" data-ui-value="default">標準</button>
           <button type="button" class="accessibility-option" data-ui-setting="contrast" data-ui-value="high">高め</button>
         </div>
       </div>
 
-      <div class="accessibility-group">
-        <div class="accessibility-label">動き</div>
+      <div class="accessibility-group" role="group" aria-labelledby="a11y-label-motion">
+        <div class="accessibility-label" id="a11y-label-motion">動き</div>
         <div class="accessibility-options">
           <button type="button" class="accessibility-option" data-ui-setting="motion" data-ui-value="system">OS に合わせる</button>
           <button type="button" class="accessibility-option" data-ui-setting="motion" data-ui-value="default">通常</button>
