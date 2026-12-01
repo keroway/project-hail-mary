@@ -224,6 +224,10 @@ test("/this-page-does-not-exist-xyz ページ（カスタム404）に WCAG 2.2 A
   const response = await page.goto("/this-page-does-not-exist-xyz");
   expect(response?.status()).toBe(404);
   await expect(page.locator("main")).toBeVisible();
+  // 別ページの本文を解析していないことを、解析前にカスタム404の見出しで確認する (#428)
+  await expect(
+    page.getByRole("main").getByRole("heading", { level: 1 })
+  ).toHaveText("航路を外れました");
 
   await page.addStyleTag({ content: SETTLE_STYLE });
   await expect
