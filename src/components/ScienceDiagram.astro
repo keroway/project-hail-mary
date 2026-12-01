@@ -99,8 +99,8 @@ const captionId = caption ? `diagram-cap-${crypto.randomUUID()}` : undefined;
       <text x="432" y="153" class="diagram-caption">T = 2π√(L / g)</text>
       <text x="432" y="178" class="diagram-caption">長さと重力だけで周期が決まる</text>
       <defs>
-        <marker id="arrowMeasure" markerWidth="8" markerHeight="8" refX="4" refY="4" orient="auto">
-          <path d="M4,0 L8,8 L0,8 Z" class="diagram-fill-dim" transform="rotate(180 4 4)" />
+        <marker id="arrowMeasure" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto-start-reverse">
+          <path d="M0,0 L8,4 L0,8 Z" class="diagram-fill-dim" />
         </marker>
         <marker id="arrowWarmPendulum" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto">
           <path d="M0,0 L8,4 L0,8 Z" class="diagram-fill-warm" />
@@ -280,10 +280,10 @@ const captionId = caption ? `diagram-cap-${crypto.randomUUID()}` : undefined;
       <text x="330" y="150" class="diagram-caption">v が c に近づくほど、船内時間はゆっくり進む</text>
       <text x="330" y="175" class="diagram-caption">t′ = t√(1 - v² / c²)</text>
       <defs>
-        <marker id="arrowMeasureRelativity" markerWidth="8" markerHeight="8" refX="4" refY="4" orient="auto">
-          <path d="M4,0 L8,8 L0,8 Z" class="diagram-fill-dim" transform="rotate(180 4 4)" />
+        <marker id="arrowMeasureRelativity" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto-start-reverse">
+          <path d="M0,0 L8,4 L0,8 Z" class="diagram-fill-dim" />
         </marker>
-        <marker id="arrowAccentRelativity" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto">
+        <marker id="arrowAccentRelativity" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto-start-reverse">
           <path d="M0,0 L8,4 L0,8 Z" class="diagram-fill-accent" />
         </marker>
       </defs>
