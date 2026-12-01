@@ -95,6 +95,22 @@ test.describe("SpoilerGate: 読了章に応じたネタバレロックの開閉"
     await expect(lockedItem).toHaveAttribute("aria-disabled", "true");
   });
 
+  test("JavaScript 無効でもstoryページの章条件付き6項目はリンクとして操作できない（#441）", async ({
+    browser,
+  }) => {
+    const context = await browser.newContext({ javaScriptEnabled: false });
+    const page = await context.newPage();
+    await page.goto("/story");
+
+    const gated = page.locator(".timeline-item[data-min-chapter]");
+    await expect(gated).toHaveCount(6);
+    for (const item of await gated.all()) {
+      await expect(item).not.toHaveAttribute("href", /.*/);
+      await expect(item).toHaveAttribute("aria-disabled", "true");
+    }
+    await context.close();
+  });
+
   test("第9章まで読了するとstoryページのminChapter=9タイムラインリンクが有効化される", async ({
     page,
   }) => {

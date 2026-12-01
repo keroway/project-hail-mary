@@ -16,7 +16,8 @@ function extractStoryLinks(source: string) {
     /<a\b(?=[^>]*\bclass="[^"]*\btimeline-item\b[^"]*")[^>]*>/g
   )) {
     const tag = m[0];
-    const href = tag.match(/href="\/(\w+)#(\w+)"/);
+    // 章条件付きは初期HTMLで href を持たず data-original-href に保持する（#441）。
+    const href = tag.match(/(?:data-original-)?href="\/(\w+)#(\w+)"/);
     if (!href) {
       throw new Error(`timeline-item の href を解析できません: ${tag}`);
     }
@@ -108,6 +109,20 @@ describe("story.astro のリンクと遷移先 SpoilerGate の章条件の一致
 
   it("リンクを抽出できている", () => {
     expect(links.length).toBeGreaterThan(0);
+  });
+
+  it("章条件付き項目は初期HTMLで href を持たず aria-disabled を付ける（#441）", () => {
+    const tags = [
+      ...read("story.astro").matchAll(
+        /<a\b(?=[^>]*\bclass="[^"]*\btimeline-item\b)[^>]*\bdata-min-chapter="\d+"[^>]*>/g
+      ),
+    ].map((m) => m[0]);
+    expect(tags.length).toBe(links.filter((l) => l.minChapter !== null).length);
+    for (const tag of tags) {
+      expect(tag).not.toMatch(/(?<!-)\bhref=/);
+      expect(tag).toMatch(/data-original-href="\/\w+#\w+"/);
+      expect(tag).toMatch(/aria-disabled="true"/);
+    }
   });
 
   const sources = new Map<string, string>();
