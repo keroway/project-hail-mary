@@ -664,7 +664,9 @@ const pageTransition = {
 
     if (!mobileHeroMode || isReduced) return;
 
-    /* ヒステリシス付き2状態: 入域は厳しめ・退域はゆるめの rootMargin で切替を安定させる */
+    /* ヒステリシス付き2状態: 入域は厳しめ・退域はゆるめの rootMargin で切替を安定させる。
+       入域領域は退域領域の内側に収めること(#454)。はみ出すと、退域側だけ抜けて
+       戻ったとき入域側は交差したままで再入域の通知が来ず、強調が復帰しない。 */
     const heroState = new WeakMap<Element, string>();
     const pendingOps = new Map<Element, string>();
 
@@ -698,7 +700,7 @@ const pageTransition = {
           if (!entry.isIntersecting) scheduleHeroUpdate(entry.target, 'out');
         }
       },
-      { rootMargin: '0% 0px -70% 0px', threshold: 0 }
+      { rootMargin: '0% 0px -50% 0px', threshold: 0 }
     );
 
     for (const img of heroImages) {

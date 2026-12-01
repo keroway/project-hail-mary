@@ -419,3 +419,128 @@ describe("別タブの章変更で解放された画像とスクロール監視(
     expect(activeHeroObserverCount()).toBe(2);
   });
 });
+
+// モバイル画像強調で、退域側だけ抜けて戻ると is-in-view が復帰しなかった（#454）。
+// 入域は IntersectionObserver が交差の「変化」を通知した時だけ反映されるため、
+// 入域領域が退域領域からはみ出すと、退域側だけ抜けて戻った際に再入域の通知が来ない。
+// 実ソースの rootMargin を使い、画像を動かして交差状態の変化から通知を再現する。
+function createRootMarginContext() {
+  type Entry = { isIntersecting: boolean; target: unknown };
+  type Observer = {
+    callback: (entries: Entry[]) => void;
+    rootMargin: string;
+    intersecting: boolean;
+  };
+  const observers: Observer[] = [];
+  const queued: Array<() => void> = [];
+  const classes = new Set<string>();
+  const heroImage = {
+    classList: {
+      add(...xs: string[]) {
+        for (const x of xs) classes.add(x);
+      },
+      remove(...xs: string[]) {
+        for (const x of xs) classes.delete(x);
+      },
+      toggle(x: string, on: boolean) {
+        if (on) classes.add(x);
+        else classes.delete(x);
+      },
+    },
+  };
+
+  class IntersectionObserverMock {
+    constructor(
+      callback: (entries: Entry[]) => void,
+      options: { rootMargin?: string }
+    ) {
+      observers.push({
+        callback,
+        rootMargin: options.rootMargin ?? "0px",
+        intersecting: false,
+      });
+    }
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  }
+
+  const context = vm.createContext({
+    IntersectionObserver: IntersectionObserverMock,
+    navigator: { maxTouchPoints: 1 },
+    localStorage: { getItem: () => null, setItem: () => {} },
+    window: {
+      matchMedia: (query: string) => ({ matches: query.includes("820px") }),
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    },
+    document: {
+      documentElement: { dataset: {} },
+      querySelector: () => null,
+      querySelectorAll: (selector: string) =>
+        selector === ".phase-hero" ? [heroImage] : [],
+      addEventListener: () => {},
+    },
+    requestAnimationFrame: (fn: () => void) => {
+      queued.push(fn);
+      return queued.length;
+    },
+    cancelAnimationFrame: () => {},
+  });
+
+  vm.runInContext(
+    stripTypeScriptTypes(extractUiPrefsAndScrollReveal()),
+    context
+  );
+  vm.runInContext("initScrollReveal();", context);
+
+  // 生成順: scrollRevealObserver(0), heroEnterObserver(1), heroLeaveObserver(2)
+  const hero = observers.slice(1);
+  const viewport = 667;
+  const imageHeight = 120;
+
+  function zone(rootMargin: string): [number, number] {
+    const [top, , bottom] = rootMargin
+      .split(" ")
+      .map((v) => (parseFloat(v) / 100) * viewport);
+    return [-top, viewport + bottom];
+  }
+
+  // 画像上端が y のときの交差状態を各 Observer に反映し、変化時だけ通知する
+  function moveTo(y: number) {
+    for (const observer of hero) {
+      const [zoneTop, zoneBottom] = zone(observer.rootMargin);
+      const next = y < zoneBottom && y + imageHeight > zoneTop;
+      if (next === observer.intersecting) continue;
+      observer.intersecting = next;
+      observer.callback([{ isIntersecting: next, target: heroImage }]);
+    }
+    for (const fn of queued.splice(0)) fn();
+  }
+
+  return { classes, moveTo };
+}
+
+describe("モバイル画像強調のヒステリシス領域(#454)", () => {
+  it("退域側の下端だけ抜けてスクロールを折り返しても is-in-view が復帰する", () => {
+    const { classes, moveTo } = createRootMarginContext();
+
+    moveTo(150);
+    expect(classes.has("is-in-view")).toBe(true);
+
+    for (const y of [250, 340, 450, 640]) moveTo(y);
+    expect(classes.has("is-in-view")).toBe(false);
+
+    for (const y of [450, 340, 300]) moveTo(y);
+    expect(classes.has("is-in-view")).toBe(true);
+  });
+
+  it("画像が画面内で下方へ動き、強調が外れた直後に折り返しても復帰する", () => {
+    const { classes, moveTo } = createRootMarginContext();
+
+    // 旧実装は退域領域の下端が 200px 付近で、入域領域(133〜333px)が
+    // その外側にはみ出していたため、250→150 の折り返しで復帰しなかった。
+    for (const y of [150, 250, 150]) moveTo(y);
+    expect(classes.has("is-in-view")).toBe(true);
+  });
+});
