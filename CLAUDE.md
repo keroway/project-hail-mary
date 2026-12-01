@@ -58,6 +58,7 @@ tests/
     ├── citations.test.ts
     ├── diagram-dashed-stroke.test.ts # ScienceDiagram の破線クラスに stroke 色指定があることを検証
     ├── diagram-dimension-arrow.test.ts # ScienceDiagram の両端矢印マーカーが始点側反転・先端が線方向であることを検証
+    ├── diagram-pendulum-arc.test.ts # ScienceDiagram の振り子の破線・おもりが支点中心の同一円弧上にあることを検証
     ├── index-chapter-max.test.ts # index.astro の章数上限 MAX_CHAPTER 検証
     ├── spoiler-gate.test.ts    # SpoilerGate 外へのネタバレ露出検知
     ├── story-link-gate-sync.test.ts # story.astro のリンク章条件と遷移先 SpoilerGate の minChapter 一致検証
