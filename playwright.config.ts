@@ -8,7 +8,7 @@ export default defineConfig({
   reporter: "html",
   use: {
     baseURL: `http://localhost:${PORT}`,
-    trace: "on-first-retry",
+    trace: "retain-on-failure",
   },
   projects: [
     {
