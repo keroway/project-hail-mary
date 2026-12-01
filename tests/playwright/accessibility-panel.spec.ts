@@ -26,6 +26,30 @@ test.describe("表示設定パネル: 開閉・トグル操作・localStorage �
     await expect(panel).toBeHidden();
   });
 
+  test("各設定の「標準」ボタンは設定名付きグループ内で区別できる(#423)", async ({
+    page,
+  }) => {
+    await page.goto("/physics");
+    await page.locator("#accessibility-toggle").click();
+
+    for (const name of ["文字サイズ", "図の文字", "コントラスト", "動き"]) {
+      await expect(
+        page
+          .locator("#accessibility-panel")
+          .getByRole("group", { name, exact: true })
+      ).toHaveCount(1);
+    }
+
+    for (const name of ["文字サイズ", "図の文字", "コントラスト"]) {
+      await expect(
+        page
+          .locator("#accessibility-panel")
+          .getByRole("group", { name, exact: true })
+          .getByRole("button", { name: "標準", exact: true })
+      ).toHaveCount(1);
+    }
+  });
+
   test("パネルを開くと最初のオプションボタンへフォーカスが移る（WCAG 2.4.3）", async ({
     page,
   }) => {
