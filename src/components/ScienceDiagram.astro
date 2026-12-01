@@ -42,13 +42,13 @@ const captionId = caption ? `diagram-cap-${crypto.randomUUID()}` : undefined;
       <circle cx="175" cy="120" r="46" class="diagram-accent-strong" fill="none" />
       <circle cx="175" cy="120" r="92" class="diagram-dashed" fill="none" />
       <circle cx="267" cy="120" r="5" class="diagram-fill-accent" />
-      <line x1="267" y1="120" x2="345" y2="120" class="diagram-accent-line" marker-end="url(#arrowAccent)" />
+      <line x1="267" y1="120" x2="267" y2="198" class="diagram-accent-line" marker-end="url(#arrowAccent)" />
       <line x1="267" y1="120" x2="220" y2="120" class="diagram-warm-line" marker-end="url(#arrowWarm)" />
       <!-- Animated tracer: orbiting dot (cx=267 is 92px from center 175) -->
       <g class="diagram-anim diagram-orbit-spin">
         <circle cx="267" cy="120" r="4" class="diagram-tracer" />
       </g>
-      <text x="360" y="114" class="diagram-label">進む速さ</text>
+      <text x="278" y="182" class="diagram-label">進む速さ</text>
       <text x="215" y="108" class="diagram-label diagram-label-warm">重力</text>
       <text x="262" y="102" class="diagram-label">ISS</text>
       <text x="175" y="126" text-anchor="middle" class="diagram-label">地球</text>
