@@ -14,6 +14,21 @@ test.describe("初回訪問オンボーディング", () => {
     expect(errors).toEqual([]);
   });
 
+  test("章設定ダイアログのスライダーは画面の表示ラベルと同じ名前で取得できる(#431)", async ({
+    page,
+  }) => {
+    await page.goto("/");
+
+    await expect(page.locator("#chapter-dialog")).toBeVisible();
+    const label = (
+      await page.locator('label[for="chapter-range"]').textContent()
+    )?.trim();
+    expect(label).toBeTruthy();
+    await expect(
+      page.getByRole("slider", { name: label as string, exact: true })
+    ).toBeVisible();
+  });
+
   test("sessionStorageへのアクセスが失敗しても例外を投げず、ダイアログは自動的に開く(#260)", async ({
     page,
   }) => {
