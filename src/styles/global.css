@@ -1173,6 +1173,13 @@ html[data-motion='reduced'] *::after {
   animation-iteration-count: 1 !important;
   transition-duration: 0.01ms !important;
 }
+/* ページ遷移（View Transitions）の擬似要素は上の * 規則の対象外のため個別に抑制する。
+   Astro 組み込みの抑制は OS 設定の media query のみなので、サイト側の「少なめ」はここで担う。 */
+html[data-motion='reduced']::view-transition-group(*),
+html[data-motion='reduced']::view-transition-old(*),
+html[data-motion='reduced']::view-transition-new(*) {
+  animation: none !important;
+}
 html[data-motion='reduced'] .scroll-reveal {
   opacity: 1;
   transform: none;

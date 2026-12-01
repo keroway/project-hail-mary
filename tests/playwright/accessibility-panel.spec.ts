@@ -290,6 +290,42 @@ test.describe("表示設定パネル: 開閉・トグル操作・localStorage �
     });
   });
 
+  test("OSが抑制指定なしでも「少なめ」ならページ遷移の擬似要素アニメーションが無効になる(#450)", async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await page.goto("/physics");
+
+    const readAnimationNames = () =>
+      page.evaluate(async () => {
+        const transition = document.startViewTransition(() => {});
+        await transition.ready;
+        const read = (pseudo: string) =>
+          getComputedStyle(document.documentElement, pseudo).animationName;
+        const names = {
+          old: read("::view-transition-old(root)"),
+          next: read("::view-transition-new(root)"),
+        };
+        transition.skipTransition();
+        return names;
+      });
+
+    const before = await readAnimationNames();
+    expect(before.old).not.toBe("none");
+
+    await page.locator("#accessibility-toggle").click();
+    await page
+      .locator('[data-ui-setting="motion"][data-ui-value="reduced"]')
+      .click();
+    await expect(page.locator("html")).toHaveAttribute(
+      "data-motion",
+      "reduced"
+    );
+
+    const after = await readAnimationNames();
+    expect(after).toEqual({ old: "none", next: "none" });
+  });
+
   test("動きを「通常」に戻すとdata-motion属性が外れる", async ({ page }) => {
     await page.goto("/physics");
 
