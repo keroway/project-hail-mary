@@ -318,4 +318,32 @@ test.describe("SpoilerGate: 読了章に応じたネタバレロックの開閉"
       "まだ読んでいません（ネタバレなし）"
     );
   });
+
+  test("数値欄を編集中に空にしても確定済みの読了章は保持され、確定時に0が保存される（#440）", async ({
+    page,
+  }) => {
+    await setChapter(page, 25);
+    await page.goto("/");
+    await expect(page.locator("#chapter-dialog")).toHaveAttribute("open", "");
+
+    const num = page.locator("#chapter-number");
+    await num.fill("");
+    await expect(page.locator("#chapter-range")).toHaveValue("25");
+    expect(
+      await page.evaluate(
+        (key) => window.localStorage.getItem(key),
+        STORAGE_KEY
+      )
+    ).toBe("25");
+
+    // 確定（change）では明示的な空欄は0として保存される
+    await num.blur();
+    await expect(page.locator("#chapter-range")).toHaveValue("0");
+    expect(
+      await page.evaluate(
+        (key) => window.localStorage.getItem(key),
+        STORAGE_KEY
+      )
+    ).toBe("0");
+  });
 });
