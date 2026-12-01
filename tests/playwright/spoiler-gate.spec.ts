@@ -49,6 +49,39 @@ test.describe("SpoilerGate: 読了章に応じたネタバレロックの開閉"
     await expect(page.locator("#phase06")).toHaveClass(/is-unlocked/);
   });
 
+  test("物理ページで解放済みの本文は読了章を下げると再び非表示になる（#424）", async ({
+    page,
+  }) => {
+    await setChapter(page, 25);
+    await page.goto("/physics");
+
+    const body05 = page.locator("#phase05 .phase-title");
+    const body06 = page.locator("#phase06 .phase-title");
+    await expect(body05).toBeVisible();
+    await expect(body06).toBeVisible();
+
+    const setChapterLive = (value: string) =>
+      page.evaluate(
+        ({ key, v }) => {
+          window.localStorage.setItem(key, v);
+          window.dispatchEvent(new StorageEvent("storage", { key }));
+        },
+        { key: STORAGE_KEY, v: value }
+      );
+
+    // 第9章へ下げると minChapter=25 の本文だけが隠れる
+    await setChapterLive("9");
+    await expect(body06).toBeHidden();
+    await expect(body05).toBeVisible();
+    await expect(page.locator("#phase06")).not.toHaveClass(/is-unlocked/);
+
+    // 0へ下げると minChapter=9 の本文も隠れ、ロックのオーバーレイが戻る
+    await setChapterLive("0");
+    await expect(body05).toBeHidden();
+    await expect(body06).toBeHidden();
+    await expect(page.locator("#phase05 .spoiler-gate-overlay")).toBeVisible();
+  });
+
   test("未読了（章0）ではstoryページのminChapter=9タイムラインリンクが無効化されている", async ({
     page,
   }) => {
