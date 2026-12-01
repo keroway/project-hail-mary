@@ -82,21 +82,55 @@ const PINNED_ACTIONS = [
   "cloudflare/wrangler-action",
 ];
 
-function extractActionPins(workflowFile: string, action: string): Set<string> {
-  const source = readFileSync(join(WORKFLOWS_DIR, workflowFile), "utf8");
-  const pattern = new RegExp(
-    `uses:\\s*${action.replace("/", "\\/")}@([0-9a-f]{40})`,
-    "g"
-  );
+// 対象 Action の uses 行をすべて取得し、40桁の小文字16進 SHA 以外の参照
+// (タグ・ブランチ指定など)が混じっていたらエラーにする (#451)。
+function parseActionPins(
+  source: string,
+  workflowFile: string,
+  action: string
+): Set<string> {
+  const escaped = action.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&");
+  const pattern = new RegExp(`uses:\\s*${escaped}@(\\S+)`, "g");
   const shas = new Set<string>();
   for (const match of source.matchAll(pattern)) {
-    shas.add(match[1]);
+    const ref = match[1];
+    if (!/^[0-9a-f]{40}$/.test(ref)) {
+      throw new Error(
+        `${workflowFile}: ${action}@${ref} は 40桁の SHA で固定されていない`
+      );
+    }
+    shas.add(ref);
   }
   if (shas.size === 0) {
     throw new Error(`${workflowFile}: ${action} の uses: 行が見つからない`);
   }
   return shas;
 }
+
+function extractActionPins(workflowFile: string, action: string): Set<string> {
+  const source = readFileSync(join(WORKFLOWS_DIR, workflowFile), "utf8");
+  return parseActionPins(source, workflowFile, action);
+}
+
+describe("parseActionPins", () => {
+  const sha = "a".repeat(40);
+  it("タグ指定の行が SHA 固定行と混在していたら失敗する", () => {
+    const source = [
+      `      - uses: pnpm/action-setup@${sha}`,
+      "      - uses: pnpm/action-setup@v6.1.1",
+    ].join("\n");
+    expect(() => parseActionPins(source, "x.yml", "pnpm/action-setup")).toThrow(
+      /固定されていない/
+    );
+  });
+
+  it("すべて SHA 固定なら SHA 集合を返す", () => {
+    const source = `      - uses: pnpm/action-setup@${sha} # v6.1.1`;
+    expect(parseActionPins(source, "x.yml", "pnpm/action-setup")).toEqual(
+      new Set([sha])
+    );
+  });
+});
 
 describe.each(PINNED_ACTIONS)("%s のバージョンピン", (action) => {
   it("ci.yml と deploy.yml で一致する", () => {
