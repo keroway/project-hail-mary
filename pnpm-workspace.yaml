@@ -47,6 +47,9 @@ overrides:
   # (画像最適化時の SVG 処理)。astro の依存範囲 (^4.0.1) 自体は 4.1.0 も許可するが、
   # pnpm update だけでは transitive 依存が引き上がらなかったため override で固定する (#252)。
   "svgo@<4.1.0": ">=4.1.0"
+  # GHSA-37g9-w4hg-h9qr (ws <8.23.0, CVSS 7.5)。wrangler > miniflare 経由
+  # (ローカル実行ランタイムのみ、デプロイ成果物には含まれない) (#456)。
+  "ws@<8.23.0": ">=8.23.0 <9"
 minimumReleaseAgeExclude:
   # Renovate security update: undici@8.12.4
   - undici@8.12.4
