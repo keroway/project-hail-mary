@@ -43,6 +43,13 @@ test("/404 ページがカスタム 404 コンテンツを表示する", async (
   const response = await page.goto(path);
   expect(response?.status()).toBe(404);
   await expect(page.locator("main")).toBeVisible();
+  // 別ページの本文が 404 で返る回帰を検出するため、カスタム404の固有要素を確認する (#428)
+  await expect(
+    page.getByRole("main").getByRole("heading", { level: 1 })
+  ).toHaveText("航路を外れました");
+  await expect(
+    page.getByRole("main").getByRole("link", { name: /トップに戻る/ })
+  ).toHaveAttribute("href", "/");
   expect(errors).toEqual([]);
   expect(pageErrors).toEqual([]);
 });
