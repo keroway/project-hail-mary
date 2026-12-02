@@ -85,6 +85,7 @@ project-hail-mary/
 │       ├── diagram-dashed-stroke.test.ts
 │       ├── diagram-dimension-arrow.test.ts
 │       ├── diagram-pendulum-arc.test.ts
+│       ├── diagram-relativity-scale.test.ts
 │       ├── index-chapter-max.test.ts # index.astro の章数上限 MAX_CHAPTER 検証
 │       ├── spoiler-gate.test.ts     # SpoilerGate 外へのネタバレ露出検知
 │       ├── story-link-gate-sync.test.ts # story.astro のリンク章条件と遷移先 SpoilerGate の minChapter 一致検証
