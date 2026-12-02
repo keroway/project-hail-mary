@@ -42,7 +42,9 @@ const TOKEN = new RegExp(
     // HTML コメント
     String.raw`<!--[\s\S]*?-->`,
     // 中身が描画対象でない要素（#466, #475）
-    String.raw`<(script|style|template)\b${ATTRS}\s*(?:/>|>[\s\S]*?</\1\s*>)`,
+    String.raw`<(script|style)\b${ATTRS}\s*(?:/>|>[\s\S]*?</\1\s*>)`,
+    // template の終了タグ（入れ子は renderedTags で数える）
+    String.raw`</template\s*>`,
     // 開始タグ（2: 要素名、3: 属性部）
     String.raw`<([A-Za-z][\w.:-]*)(${ATTRS})\s*/?>`,
     // {式} の開閉（4）
@@ -59,14 +61,19 @@ function* renderedTags(source: string) {
   const body = source.replace(/^---\r?\n[\s\S]*?\r?\n---/, "");
   const token = new RegExp(TOKEN);
   let depth = 0;
+  let templates = 0;
   for (let m = token.exec(body); m; m = token.exec(body)) {
-    const [, , name, attrs, brace, literal] = m;
-    if (brace) {
+    const [raw, , name, attrs, brace, literal] = m;
+    if (raw.startsWith("</template")) {
+      templates = Math.max(0, templates - 1);
+    } else if (name === "template") {
+      if (!raw.endsWith("/>")) templates++;
+    } else if (brace) {
       depth = Math.max(0, depth + (brace === "{" ? 1 : -1));
     } else if (literal && depth === 0) {
       // 式の外の引用符は本文テキストなので、1文字だけ進めて後続のタグを読む。
       token.lastIndex = m.index + 1;
-    } else if (attrs !== undefined) {
+    } else if (attrs !== undefined && templates === 0) {
       yield {
         name,
         attrs: Array.from(attrs.matchAll(new RegExp(ATTR, "g")), ([attr]) =>
@@ -116,6 +123,10 @@ describe("extractGates（描画対象外の SpoilerGate, #478）", () => {
     ["式内コメント", `{/* ${stale} */}`],
     ["template", `<template>${stale}</SpoilerGate></template>`],
     ["script", `<script>const s = '${stale}';</script>`],
+    [
+      "入れ子の template",
+      `<template><template></template>${stale}</SpoilerGate></template>`,
+    ],
   ])("%s の旧タグで実際の閾値を上書きしない", (_name, rest) => {
     const src = `<SpoilerGate id="phase05" minChapter={10}></SpoilerGate>${rest}`;
     expect(extractGates(src).get("phase05")).toBe(10);
