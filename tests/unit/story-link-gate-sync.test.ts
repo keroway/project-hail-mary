@@ -44,19 +44,79 @@ function extractGates(source: string): Map<string, number> {
   return gates;
 }
 
-// 遷移先ソースに id="<id>" が存在するか（ゲートなしリンクの破損検出用）。
-// data-id などハイフン付き属性の末尾 id は別属性なので、直前が語文字・ハイフンの場合は除外する（#444）。
-// HTML コメントと描画されない <template> 内の ID は遷移先として無効なので除外する（#466）。
+// .astro ソースを字句に区切る正規表現。属性値は引用符・{式}（入れ子2段まで）を丸ごと読む。
+const BRACED = String.raw`\{(?:[^{}]|\{(?:[^{}]|\{[^{}]*\})*\})*\}`;
+const ATTR = String.raw`\s*(?:${BRACED}|[^\s"'<>/={}]+(?:\s*=\s*(?:"[^"]*"|'[^']*'|${BRACED}|[^\s"'<>{}]+))?)`;
+const ATTRS = `(?:${ATTR})*`;
+const TOKEN = new RegExp(
+  [
+    // HTML コメント
+    String.raw`<!--[\s\S]*?-->`,
+    // 中身が描画対象でない要素（#466, #475）
+    String.raw`<(script|style|template)\b${ATTRS}\s*(?:/>|>[\s\S]*?</\1\s*>)`,
+    // 開始タグ（2: 属性部）
+    String.raw`<[A-Za-z][\w.:-]*(${ATTRS})\s*/?>`,
+    // {式} の開閉
+    "([{}])",
+    // JS のコメント・文字列（{式} の中でだけ意味を持つ。3: 開始文字）
+    String.raw`(/\*[\s\S]*?\*/|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|\x60(?:\\.|[^\x60\\])*\x60)`,
+  ].join("|"),
+  "g"
+);
+
+// 描画対象の要素が id="<id>" 属性を持つか（ゲートなしリンクの破損検出用）。
+// frontmatter・コメント・script・本文テキスト・別属性の値に残る文字列は数えない（#475）。
+// data-id などは属性名が異なるので一致しない（#444）。
 function hasAnchor(source: string, id: string): boolean {
-  const hidden = [
-    ...source.matchAll(
-      /<!--[\s\S]*?-->|<template\b[^>]*>[\s\S]*?<\/template>/g
-    ),
-  ].map((m) => [m.index, m.index + m[0].length] as const);
-  return [...source.matchAll(new RegExp(`(?<![\\w-])id="${id}"`, "g"))].some(
-    (m) => !hidden.some(([start, end]) => m.index >= start && m.index < end)
-  );
+  const body = source.replace(/^---\r?\n[\s\S]*?\r?\n---/, "");
+  const token = new RegExp(TOKEN);
+  let depth = 0;
+  for (let m = token.exec(body); m; m = token.exec(body)) {
+    const [, , attrs, brace, literal] = m;
+    if (brace) {
+      depth = Math.max(0, depth + (brace === "{" ? 1 : -1));
+    } else if (literal && depth === 0) {
+      // 式の外の引用符は本文テキストなので、1文字だけ進めて後続のタグを読む。
+      token.lastIndex = m.index + 1;
+    } else if (attrs !== undefined) {
+      for (const [attr] of attrs.matchAll(new RegExp(ATTR, "g"))) {
+        const value = attr.trim().match(/^id\s*=\s*(["'])(.*)\1$/);
+        if (value?.[2] === id) return true;
+      }
+    }
+  }
+  return false;
 }
+
+describe("hasAnchor（文字列にだけ残る ID, #475）", () => {
+  it.each([
+    ["frontmatter", "---\nconst s = '<p id=\"phase01\">';\n---\n<p></p>"],
+    ["script", "<script>const s = '<p id=\"phase01\">';</script>"],
+    ["style", '<style>/* <p id="phase01"> */</style>'],
+    ["式内の文字列", "<p>{'<b id=\"phase01\">'}</p>"],
+    ["本文テキスト", '<code>id="phase01"</code>'],
+    ["別属性の値", "<p title='例: id=\"phase01\"'>x</p>"],
+    ["別属性の値内のタグ", "<p title='<b id=\"phase01\">'>x</p>"],
+  ])("%s だけならアンカーなしとして扱う", (_name, src) => {
+    expect(hasAnchor(src, "phase01")).toBe(false);
+  });
+
+  it("引用符を含む本文や式属性があっても実際の id は検出する", () => {
+    const src =
+      '<p>Grace\'s "log"</p><div data-x={{ a: 1 }} class="phase" id="phase01"></div>';
+    expect(hasAnchor(src, "phase01")).toBe(true);
+  });
+
+  it("実ページの id を data-id に置換すると、文字列が残っていても false", () => {
+    const src = read("physics.astro").replace(
+      'id="phase01"',
+      'data-id="phase01"'
+    );
+    expect(
+      hasAnchor(`${src}<script>'<p id="phase01">'</script>`, "phase01")
+    ).toBe(false);
+  });
+});
 
 describe("hasAnchor", () => {
   it("存在する ID は true、存在しない ID は false を返す", () => {
