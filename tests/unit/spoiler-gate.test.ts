@@ -72,8 +72,14 @@ function extractSpoilerGateIdToInnerPhaseId(
     source.match(/<SpoilerGate\b[^>]*>[\s\S]*?<\/SpoilerGate>/g) ?? [];
   return blocks.map((block) => {
     const gateIdMatch = block.match(/<SpoilerGate\b[^>]*\bid="([^"]*)"/);
-    const innerDivMatch = block.match(/<div\s+class="phase"([^>]*)>/);
-    const innerIdMatch = innerDivMatch?.[1]?.match(/\bid="([^"]*)"/);
+    // 属性順に依存しないよう、開始タグ全体を取り出してから class と id を読む。
+    const innerDivTag = (block.match(/<div\b[^>]*>/g) ?? []).find((tag) =>
+      tag
+        .match(/\sclass="([^"]*)"/)?.[1]
+        .split(/\s+/)
+        .includes("phase")
+    );
+    const innerIdMatch = innerDivTag?.match(/\sid="([^"]*)"/);
     return {
       gateId: gateIdMatch?.[1] ?? "",
       innerId: innerIdMatch?.[1] ?? null,
@@ -82,6 +88,17 @@ function extractSpoilerGateIdToInnerPhaseId(
 }
 
 describe("SpoilerGate idと内側div.phase idの重複検知", () => {
+  it.each([
+    '<div id="chem03" class="phase">',
+    '<div class="phase" id="chem03">',
+    '<div\n  id="chem03"\n  data-id="other"\n  class="phase extra"\n>',
+  ])("属性順によらず内側のidを抽出する: %s", (innerTag) => {
+    const source = `<SpoilerGate id="chem03">${innerTag}</div></SpoilerGate>`;
+    expect(extractSpoilerGateIdToInnerPhaseId(source)).toEqual([
+      { gateId: "chem03", innerId: "chem03" },
+    ]);
+  });
+
   it.each(TARGET_PAGES)(
     "%s のSpoilerGate idは内側div.phaseのidと重複しない",
     (file) => {
