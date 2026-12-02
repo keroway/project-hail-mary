@@ -17,11 +17,13 @@ function extractStoryLinks(source: string) {
   )) {
     const tag = m[0];
     // 章条件付きは初期HTMLで href を持たず data-original-href に保持する（#441）。
-    const href = tag.match(/(?:data-original-)?href="\/(\w+)#(\w+)"/);
+    // 属性名は直前の空白まで含めて完全一致させ、data-href などを href と読まない（#470）。
+    const min = tag.match(/\sdata-min-chapter="(\d+)"/);
+    const attr = min ? "data-original-href" : "href";
+    const href = tag.match(new RegExp(`\\s${attr}="/(\\w+)#(\\w+)"`));
     if (!href) {
-      throw new Error(`timeline-item の href を解析できません: ${tag}`);
+      throw new Error(`timeline-item の ${attr} を解析できません: ${tag}`);
     }
-    const min = tag.match(/data-min-chapter="(\d+)"/);
     links.push({
       page: href[1],
       id: href[2],
@@ -102,7 +104,7 @@ describe("hasAnchor（コメント・template 内の ID）", () => {
 describe("extractStoryLinks", () => {
   it("正しいリンクを page / id / minChapter に抽出する", () => {
     const src =
-      '<a class="timeline-item" href="/biology#bio02" data-min-chapter="9">x</a>';
+      '<a class="timeline-item" data-original-href="/biology#bio02" data-min-chapter="9">x</a>';
     expect(extractStoryLinks(src)).toEqual([
       { page: "biology", id: "bio02", minChapter: 9 },
     ]);
@@ -117,7 +119,7 @@ describe("extractStoryLinks", () => {
 
   it("href が class より前にあるリンクも抽出する", () => {
     const src =
-      '<a href="/biology#bio02" data-min-chapter="9" class="timeline-item">x</a>';
+      '<a data-original-href="/biology#bio02" data-min-chapter="9" class="timeline-item">x</a>';
     expect(extractStoryLinks(src)).toEqual([
       { page: "biology", id: "bio02", minChapter: 9 },
     ]);
@@ -139,6 +141,25 @@ describe("extractStoryLinks", () => {
   it("href 自体が無い項目も失敗する", () => {
     const src = '<a class="timeline-item">x</a>';
     expect(() => extractStoryLinks(src)).toThrow(/href を解析できません/);
+  });
+
+  it("章条件なしで data-href しか無い項目は失敗する（#470）", () => {
+    const src = '<a class="timeline-item" data-href="/physics#phase01">x</a>';
+    expect(() => extractStoryLinks(src)).toThrow(/href を解析できません/);
+  });
+
+  it("章条件なしで data-original-href しか無い項目は失敗する", () => {
+    const src =
+      '<a class="timeline-item" data-original-href="/physics#phase01">x</a>';
+    expect(() => extractStoryLinks(src)).toThrow(/href を解析できません/);
+  });
+
+  it("章条件ありで href しか無い項目は失敗する", () => {
+    const src =
+      '<a class="timeline-item" href="/biology#bio02" data-min-chapter="9">x</a>';
+    expect(() => extractStoryLinks(src)).toThrow(
+      /data-original-href を解析できません/
+    );
   });
 });
 
