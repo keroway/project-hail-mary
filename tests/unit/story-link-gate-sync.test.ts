@@ -33,17 +33,6 @@ function extractStoryLinks(source: string) {
   return links;
 }
 
-// 遷移先ページの <SpoilerGate id=".." minChapter={N}> を id → N で返す。
-function extractGates(source: string): Map<string, number> {
-  const gates = new Map<string, number>();
-  for (const m of source.matchAll(/<SpoilerGate\b[^>]*>/g)) {
-    const id = m[0].match(/\bid="(\w+)"/);
-    const min = m[0].match(/minChapter=\{(\d+)\}/);
-    if (id && min) gates.set(id[1], Number(min[1]));
-  }
-  return gates;
-}
-
 // .astro ソースを字句に区切る正規表現。属性値は引用符・{式}（入れ子2段まで）を丸ごと読む。
 const BRACED = String.raw`\{(?:[^{}]|\{(?:[^{}]|\{[^{}]*\})*\})*\}`;
 const ATTR = String.raw`\s*(?:${BRACED}|[^\s"'<>/={}]+(?:\s*=\s*(?:"[^"]*"|'[^']*'|${BRACED}|[^\s"'<>{}]+))?)`;
@@ -54,39 +43,88 @@ const TOKEN = new RegExp(
     String.raw`<!--[\s\S]*?-->`,
     // 中身が描画対象でない要素（#466, #475）
     String.raw`<(script|style|template)\b${ATTRS}\s*(?:/>|>[\s\S]*?</\1\s*>)`,
-    // 開始タグ（2: 属性部）
-    String.raw`<[A-Za-z][\w.:-]*(${ATTRS})\s*/?>`,
-    // {式} の開閉
+    // 開始タグ（2: 要素名、3: 属性部）
+    String.raw`<([A-Za-z][\w.:-]*)(${ATTRS})\s*/?>`,
+    // {式} の開閉（4）
     "([{}])",
-    // JS のコメント・文字列（{式} の中でだけ意味を持つ。3: 開始文字）
+    // JS のコメント・文字列（{式} の中でだけ意味を持つ。5）
     String.raw`(/\*[\s\S]*?\*/|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|\x60(?:\\.|[^\x60\\])*\x60)`,
   ].join("|"),
   "g"
 );
 
-// 描画対象の要素が id="<id>" 属性を持つか（ゲートなしリンクの破損検出用）。
-// frontmatter・コメント・script・本文テキスト・別属性の値に残る文字列は数えない（#475）。
-// data-id などは属性名が異なるので一致しない（#444）。
-function hasAnchor(source: string, id: string): boolean {
+// 描画対象の開始タグを、要素名と属性（name=value 単位）に分けて列挙する。
+// frontmatter・コメント・script・template・本文テキスト・別属性の値は含まない（#475）。
+function* renderedTags(source: string) {
   const body = source.replace(/^---\r?\n[\s\S]*?\r?\n---/, "");
   const token = new RegExp(TOKEN);
   let depth = 0;
   for (let m = token.exec(body); m; m = token.exec(body)) {
-    const [, , attrs, brace, literal] = m;
+    const [, , name, attrs, brace, literal] = m;
     if (brace) {
       depth = Math.max(0, depth + (brace === "{" ? 1 : -1));
     } else if (literal && depth === 0) {
       // 式の外の引用符は本文テキストなので、1文字だけ進めて後続のタグを読む。
       token.lastIndex = m.index + 1;
     } else if (attrs !== undefined) {
-      for (const [attr] of attrs.matchAll(new RegExp(ATTR, "g"))) {
-        const value = attr.trim().match(/^id\s*=\s*(["'])(.*)\1$/);
-        if (value?.[2] === id) return true;
-      }
+      yield {
+        name,
+        attrs: Array.from(attrs.matchAll(new RegExp(ATTR, "g")), ([attr]) =>
+          attr.trim()
+        ),
+      };
     }
+  }
+}
+
+// data-id などは属性名が異なるので一致しない（#444）。
+function idOf(attrs: string[]): string | undefined {
+  for (const attr of attrs) {
+    const value = attr.match(/^id\s*=\s*(["'])(.*)\1$/);
+    if (value) return value[2];
+  }
+}
+
+// 描画対象の要素が id="<id>" 属性を持つか（ゲートなしリンクの破損検出用）。
+function hasAnchor(source: string, id: string): boolean {
+  for (const tag of renderedTags(source)) {
+    if (idOf(tag.attrs) === id) return true;
   }
   return false;
 }
+
+// 遷移先ページの描画対象の <SpoilerGate id=".." minChapter={N}> を id → N で返す。
+// コメントなどに残った旧タグは数えない（#478）。
+function extractGates(source: string): Map<string, number> {
+  const gates = new Map<string, number>();
+  for (const { name, attrs } of renderedTags(source)) {
+    if (name !== "SpoilerGate") continue;
+    const id = idOf(attrs);
+    const min = attrs
+      .map((attr) => attr.match(/^minChapter\s*=\s*\{(\d+)\}$/))
+      .find((m) => m !== null);
+    if (id && min) gates.set(id, Number(min[1]));
+  }
+  return gates;
+}
+
+describe("extractGates（描画対象外の SpoilerGate, #478）", () => {
+  const stale = '<SpoilerGate id="phase05" minChapter={9}>';
+
+  it.each([
+    ["HTML コメント", `<!-- ${stale} -->`],
+    ["式内コメント", `{/* ${stale} */}`],
+    ["template", `<template>${stale}</SpoilerGate></template>`],
+    ["script", `<script>const s = '${stale}';</script>`],
+  ])("%s の旧タグで実際の閾値を上書きしない", (_name, rest) => {
+    const src = `<SpoilerGate id="phase05" minChapter={10}></SpoilerGate>${rest}`;
+    expect(extractGates(src).get("phase05")).toBe(10);
+  });
+
+  it("コメント内だけの SpoilerGate はゲートとして扱わない", () => {
+    expect(extractGates(`<!-- ${stale} -->`).size).toBe(0);
+  });
+});
 
 describe("hasAnchor（文字列にだけ残る ID, #475）", () => {
   it.each([
