@@ -46,10 +46,14 @@ function extractGates(source: string): Map<string, number> {
 // data-id などハイフン付き属性の末尾 id は別属性なので、直前が語文字・ハイフンの場合は除外する（#444）。
 // HTML コメントと描画されない <template> 内の ID は遷移先として無効なので除外する（#466）。
 function hasAnchor(source: string, id: string): boolean {
-  const visible = source
-    .replace(/<!--[\s\S]*?-->/g, "")
-    .replace(/<template\b[^>]*>[\s\S]*?<\/template>/g, "");
-  return new RegExp(`(?<![\\w-])id="${id}"`).test(visible);
+  const hidden = [
+    ...source.matchAll(
+      /<!--[\s\S]*?-->|<template\b[^>]*>[\s\S]*?<\/template>/g
+    ),
+  ].map((m) => [m.index, m.index + m[0].length] as const);
+  return [...source.matchAll(new RegExp(`(?<![\\w-])id="${id}"`, "g"))].some(
+    (m) => !hidden.some(([start, end]) => m.index >= start && m.index < end)
+  );
 }
 
 describe("hasAnchor", () => {
