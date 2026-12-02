@@ -136,6 +136,13 @@ async function expectNoA11yViolations(
     await expect(page.locator("#accessibility-panel")).toBeVisible();
   }
 
+  await assertNoViolationsAfterSettle(page);
+}
+
+/** 遷移を止めて確定状態にしてから axe を実行し、違反が無いことを assert する */
+async function assertNoViolationsAfterSettle(
+  page: import("@playwright/test").Page
+) {
   await page.addStyleTag({ content: SETTLE_STYLE });
   // スタイル適用が反映されてから解析する。
   await expect
@@ -247,52 +254,22 @@ for (const { label, size } of VIEWPORTS) {
         },
       });
     });
+
+    // カスタム404ページはsmoke.spec.tsで表示確認のみ行われ、axe検査の対象外だった (#217)。
+    // SpoilerGateが無いため状態は1つでよい。404であることも合わせてassertし、
+    // カスタム404の実体を検査していることを明示する。両幅で検査する (#467)。
+    test(`/this-page-does-not-exist-xyz ページ（${label}カスタム404）に WCAG 2.2 AA の違反が無い`, async ({
+      page,
+    }) => {
+      const response = await page.goto("/this-page-does-not-exist-xyz");
+      expect(response?.status()).toBe(404);
+      await expect(page.locator("main")).toBeVisible();
+      // 別ページの本文を解析していないことを、解析前にカスタム404の見出しで確認する (#428)
+      await expect(
+        page.getByRole("main").getByRole("heading", { level: 1 })
+      ).toHaveText("航路を外れました");
+
+      await assertNoViolationsAfterSettle(page);
+    });
   });
 }
-
-// カスタム404ページはsmoke.spec.tsで表示確認のみ行われ、axe検査の対象外だった (#217)。
-// SpoilerGateが無いため状態は1つでよい。404であることも合わせてassertし、
-// カスタム404の実体を検査していることを明示する。
-test("/this-page-does-not-exist-xyz ページ（カスタム404）に WCAG 2.2 AA の違反が無い", async ({
-  page,
-}) => {
-  const response = await page.goto("/this-page-does-not-exist-xyz");
-  expect(response?.status()).toBe(404);
-  await expect(page.locator("main")).toBeVisible();
-  // 別ページの本文を解析していないことを、解析前にカスタム404の見出しで確認する (#428)
-  await expect(
-    page.getByRole("main").getByRole("heading", { level: 1 })
-  ).toHaveText("航路を外れました");
-
-  await page.addStyleTag({ content: SETTLE_STYLE });
-  await expect
-    .poll(() =>
-      page.evaluate(() => {
-        const el = document.querySelector(".scroll-reveal");
-        return el ? getComputedStyle(el).opacity : "1";
-      })
-    )
-    .toBe("1");
-
-  const { violations } = await new AxeBuilder({ page })
-    .withTags(WCAG_TAGS)
-    .analyze();
-
-  const summary = violations.map((v) => ({
-    id: v.id,
-    impact: v.impact,
-    nodes: v.nodes.map((n) => {
-      const target = n.target.join(" ");
-      const data = (n.any?.[0]?.data ?? {}) as {
-        fgColor?: string;
-        bgColor?: string;
-        contrastRatio?: number;
-      };
-      return data.contrastRatio === undefined
-        ? target
-        : `${target} (fg=${data.fgColor} bg=${data.bgColor} ratio=${data.contrastRatio})`;
-    }),
-  }));
-
-  expect(summary).toEqual([]);
-});
