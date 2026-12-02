@@ -50,6 +50,7 @@ tests/
 │   ├── onboarding.spec.ts      # 初回訪問オンボーディング（章設定ダイアログ自動表示・sessionStorage例外時のフォールバック）
 │   ├── spoiler-gate.spec.ts    # ネタバレゲートの解放・再ロック挙動
 │   ├── diagram-dashed-stroke.spec.ts # ScienceDiagram 補助破線の computed stroke が none でないこと
+│   ├── photosynthesis-static-flow.spec.ts # 動き抑制時に光合成図の4経路の静的矢印が表示されること
 │   ├── external-links.spec.ts  # 外部リンクの新規タブ予告（WCAG 3.2.5、動的挿入分含む）
 │   └── nav-active-state.spec.ts # SPA遷移後のナビ active/aria-current 更新
 └── unit/                        # Vitest ユニットテスト
