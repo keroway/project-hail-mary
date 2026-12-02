@@ -189,6 +189,25 @@ const captionId = caption ? `diagram-cap-${crypto.randomUUID()}` : undefined;
       <polygon points="-3.5,-3.5 0,5 3.5,-3.5" class="diagram-anim diagram-flow-accent" opacity="0.52">
         <animateMotion dur="2s" begin="0s" repeatCount="indefinite" path="M478,108 L478,144" calcMode="spline" keySplines="0.4 0 0.6 1" keyTimes="0;1" />
       </polygon>
+      <!-- Static flow arrows: shown only when motion is reduced (animated markers are hidden then) -->
+      <g class="diagram-static-flow" data-testid="photosynthesis-static-flow">
+        <g class="diagram-static-flow-warm">
+          <line x1="136" y1="74" x2="196" y2="74" />
+          <polygon points="196,69 206,74 196,79" />
+        </g>
+        <g class="diagram-static-flow-accent">
+          <line x1="356" y1="80" x2="394" y2="80" />
+          <polygon points="394,75.5 404,80 394,84.5" />
+        </g>
+        <g class="diagram-static-flow-dim">
+          <line x1="280" y1="108" x2="280" y2="136" />
+          <polygon points="275.5,136 280,144 284.5,136" />
+        </g>
+        <g class="diagram-static-flow-accent">
+          <line x1="478" y1="108" x2="478" y2="136" />
+          <polygon points="473.5,136 478,144 482.5,136" />
+        </g>
+      </g>
       <text x="112" y="152" text-anchor="middle" class="diagram-label diagram-label-warm">光</text>
       <text x="281" y="80" text-anchor="middle" dominant-baseline="middle" class="diagram-label">光反応</text>
       <text x="281" y="150" text-anchor="middle" class="diagram-caption">H₂O → O₂</text>
@@ -531,4 +550,25 @@ const captionId = caption ? `diagram-cap-${crypto.randomUUID()}` : undefined;
   :global(html[data-motion='reduced']) .diagram-anim {
     display: none;
   }
+
+  /* 静的な流れの矢印: 通常時は動くマーカーが担うので隠し、動きを抑制したときだけ表示する */
+  .diagram-static-flow {
+    display: none;
+  }
+
+  :global(html[data-motion='reduced']) .diagram-static-flow {
+    display: inline;
+  }
+
+  .diagram-static-flow line {
+    stroke-width: 2;
+    stroke-linecap: round;
+  }
+
+  .diagram-static-flow-warm line { stroke: var(--warm-star); }
+  .diagram-static-flow-warm polygon { fill: var(--warm-star); }
+  .diagram-static-flow-accent line { stroke: var(--accent); }
+  .diagram-static-flow-accent polygon { fill: var(--accent); }
+  .diagram-static-flow-dim line { stroke: rgba(232, 244, 253, 0.7); }
+  .diagram-static-flow-dim polygon { fill: rgba(232, 244, 253, 0.7); }
 </style>
