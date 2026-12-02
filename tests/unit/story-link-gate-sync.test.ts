@@ -44,8 +44,12 @@ function extractGates(source: string): Map<string, number> {
 
 // 遷移先ソースに id="<id>" が存在するか（ゲートなしリンクの破損検出用）。
 // data-id などハイフン付き属性の末尾 id は別属性なので、直前が語文字・ハイフンの場合は除外する（#444）。
+// HTML コメントと描画されない <template> 内の ID は遷移先として無効なので除外する（#466）。
 function hasAnchor(source: string, id: string): boolean {
-  return new RegExp(`(?<![\\w-])id="${id}"`).test(source);
+  const visible = source
+    .replace(/<!--[\s\S]*?-->/g, "")
+    .replace(/<template\b[^>]*>[\s\S]*?<\/template>/g, "");
+  return new RegExp(`(?<![\\w-])id="${id}"`).test(visible);
 }
 
 describe("hasAnchor", () => {
@@ -61,6 +65,32 @@ describe("hasAnchor", () => {
     );
     expect(
       hasAnchor('<section data-id="phase01" id="phase01"></section>', "phase01")
+    ).toBe(true);
+  });
+});
+
+describe("hasAnchor（コメント・template 内の ID）", () => {
+  it("HTML コメント内だけの ID はアンカーなしとして扱う", () => {
+    expect(
+      hasAnchor('<!-- <section id="phase01"></section> -->', "phase01")
+    ).toBe(false);
+  });
+
+  it("template 内だけの ID はアンカーなしとして扱う", () => {
+    expect(
+      hasAnchor(
+        '<template><section id="phase01"></section></template>',
+        "phase01"
+      )
+    ).toBe(false);
+  });
+
+  it("コメントや template の外に ID があれば true を返す", () => {
+    expect(
+      hasAnchor(
+        '<!-- id="phase01" --><template><p id="phase01"></p></template><section id="phase01"></section>',
+        "phase01"
+      )
     ).toBe(true);
   });
 });
