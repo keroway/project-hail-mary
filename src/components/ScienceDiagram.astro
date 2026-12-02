@@ -259,24 +259,25 @@ const captionId = caption ? `diagram-cap-${crypto.randomUUID()}` : undefined;
     <svg class="science-diagram-svg" viewBox="0 0 680 240" role="img" aria-label={title} aria-describedby={captionId}>
       <title>{title}</title>
       <rect x="0" y="0" width="680" height="240" class="diagram-bg" />
-      <line x1="96" y1="82" x2="584" y2="82" class="diagram-muted-line" />
-      <line x1="96" y1="158" x2="584" y2="158" class="diagram-accent-line" />
+      <line x1="96" y1="82" x2="586" y2="82" class="diagram-muted-line" />
+      <line x1="96" y1="158" x2="166" y2="158" class="diagram-accent-line" />
       <g class="diagram-tick">
-        <line x1="156" y1="72" x2="156" y2="92" />
+        <line x1="166" y1="72" x2="166" y2="92" />
         <line x1="236" y1="72" x2="236" y2="92" />
-        <line x1="316" y1="72" x2="316" y2="92" />
-        <line x1="396" y1="72" x2="396" y2="92" />
-        <line x1="476" y1="72" x2="476" y2="92" />
+        <line x1="306" y1="72" x2="306" y2="92" />
+        <line x1="376" y1="72" x2="376" y2="92" />
+        <line x1="446" y1="72" x2="446" y2="92" />
+        <line x1="516" y1="72" x2="516" y2="92" />
       </g>
       <g class="diagram-tick diagram-tick-accent">
-        <line x1="236" y1="148" x2="236" y2="168" />
+        <line x1="166" y1="148" x2="166" y2="168" />
       </g>
-      <line x1="96" y1="82" x2="584" y2="82" class="diagram-measure-line" marker-start="url(#arrowMeasureRelativity)" marker-end="url(#arrowMeasureRelativity)" />
-      <line x1="96" y1="158" x2="236" y2="158" class="diagram-accent-line" marker-start="url(#arrowAccentRelativity)" marker-end="url(#arrowAccentRelativity)" />
+      <line x1="96" y1="82" x2="586" y2="82" class="diagram-measure-line" marker-start="url(#arrowMeasureRelativity)" marker-end="url(#arrowMeasureRelativity)" />
+      <line x1="96" y1="158" x2="166" y2="158" class="diagram-accent-line" marker-start="url(#arrowAccentRelativity)" marker-end="url(#arrowAccentRelativity)" />
       <text x="72" y="70" class="diagram-label">地球</text>
       <text x="52" y="148" class="diagram-label">船内</text>
-      <text x="594" y="70" class="diagram-caption">約7年</text>
-      <text x="246" y="148" class="diagram-caption">約1年</text>
+      <text x="596" y="70" class="diagram-caption">約7年</text>
+      <text x="176" y="148" class="diagram-caption">約1年</text>
       <text x="330" y="150" class="diagram-caption">v が c に近づくほど、船内時間はゆっくり進む</text>
       <text x="330" y="175" class="diagram-caption">t′ = t√(1 - v² / c²)</text>
       <defs>
