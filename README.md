@@ -81,6 +81,8 @@ project-hail-mary/
 │   │   └── nav-active-state.spec.ts # SPA遷移後のナビ active/aria-current 更新
 │   └── unit/                       # Vitest ユニットテスト
 │       ├── astro-tags.ts           # .astro の描画対象タグを読む共通ヘルパー
+│       ├── fixtures/FalseConditional.astro # rendered-html.test.ts の回帰ケース
+│       ├── rendered-html.test.ts   # 生成HTMLでストーリー順リンクの遷移先と出典一覧を検証
 │       ├── base-layout-fouc-sync.test.ts # BaseLayout.astro の FOUC防止インラインスクリプトとDEFAULT_UI_PREFSのキー集合一致を検証
 │       ├── chapter.test.ts
 │       ├── citations.test.ts

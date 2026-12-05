@@ -1,0 +1,13 @@
+---
+import CitationList from "../../../src/components/CitationList.astro";
+import SpoilerGate from "../../../src/components/SpoilerGate.astro";
+
+// rendered-html.test.ts の回帰ケース。定数 false の分岐は描画されない（#506）。
+---
+
+{false && <div id="phase01"></div>}
+{false && <CitationList page="physics" phaseId="phase01" />}
+<SpoilerGate id="gate" minChapter={9}>
+  <div id="inside-gate"></div>
+  <CitationList page="physics" phaseId="phase02" />
+</SpoilerGate>
