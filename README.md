@@ -80,6 +80,7 @@ project-hail-mary/
 │   │   ├── external-links.spec.ts   # 外部リンクの新規タブ予告(WCAG 3.2.5、動的挿入分含む)
 │   │   └── nav-active-state.spec.ts # SPA遷移後のナビ active/aria-current 更新
 │   └── unit/                       # Vitest ユニットテスト
+│       ├── astro-tags.ts           # .astro の描画対象タグを読む共通ヘルパー
 │       ├── base-layout-fouc-sync.test.ts # BaseLayout.astro の FOUC防止インラインスクリプトとDEFAULT_UI_PREFSのキー集合一致を検証
 │       ├── chapter.test.ts
 │       ├── citations.test.ts
