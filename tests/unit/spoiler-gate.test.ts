@@ -23,8 +23,15 @@ const TARGET_PAGES = [
   "biology.astro",
 ];
 
+// 開始タグは属性単位で読む。引用符付きの値や {式}（入れ子2段まで）の中の > を
+// タグの終端とみなさない（#488）。
+const BRACED = String.raw`\{(?:[^{}]|\{(?:[^{}]|\{[^{}]*\})*\})*\}`;
+const ATTR = String.raw`\s*(?:${BRACED}|[^\s"'<>/={}]+(?:\s*=\s*(?:"[^"]*"|'[^']*'|${BRACED}|[^\s"'<>{}]+))?)`;
+const OPEN_TAG = String.raw`<SpoilerGate\b(?:${ATTR})*\s*/?>`;
+const BLOCK = String.raw`${OPEN_TAG}[\s\S]*?</SpoilerGate>`;
+
 function stripSpoilerGateBlocks(source: string): string {
-  return source.replace(/<SpoilerGate[^>]*>[\s\S]*?<\/SpoilerGate>/g, "");
+  return source.replace(new RegExp(BLOCK, "g"), "");
 }
 
 describe("SpoilerGate外へのロッキー関連ネタバレ露出検知", () => {
@@ -43,16 +50,29 @@ describe("SpoilerGate外へのロッキー関連ネタバレ露出検知", () =>
 const SPOILER_TERMS = ["ロッキー", "タウメーバ"];
 
 function extractSpoilerGateOpenTags(source: string): string[] {
-  return source.match(/<SpoilerGate\b[^>]*>/g) ?? [];
+  return source.match(new RegExp(OPEN_TAG, "g")) ?? [];
 }
 
 describe("SpoilerGate開始タグ（hint/label属性）へのネタバレ用語混入検知", () => {
+  it.each([
+    '<SpoilerGate label="第9章以降 > ロッキー" minChapter={9}>',
+    "<SpoilerGate hint='a > ロッキー' minChapter={9}>",
+    '<SpoilerGate\n  minChapter={9}\n  label={"a > ロッキー"}\n>',
+    "<SpoilerGate label={`第9章 > ロッキー`}>",
+  ])("属性値内の > より後も開始タグとして読む: %s", (openTag) => {
+    const source = `${openTag}本文</SpoilerGate>後続`;
+    expect(extractSpoilerGateOpenTags(source)).toEqual([openTag]);
+    expect(stripSpoilerGateBlocks(source)).toBe("後続");
+  });
+
   it.each(TARGET_PAGES)(
     "%s のSpoilerGate開始タグはhint/label属性にネタバレ用語を含まない",
     (file) => {
       const source = readFileSync(join(PAGES_DIR, file), "utf-8");
       const openTags = extractSpoilerGateOpenTags(source);
       expect(openTags.length).toBeGreaterThan(0);
+      // 解析できない開始タグを黙って検査対象から落とさない。
+      expect(openTags.length).toBe(source.match(/<SpoilerGate\b/g)?.length);
       for (const tag of openTags) {
         for (const term of SPOILER_TERMS) {
           expect(tag).not.toContain(term);
@@ -68,10 +88,10 @@ describe("SpoilerGate開始タグ（hint/label属性）へのネタバレ用語�
 function extractSpoilerGateIdToInnerPhaseId(
   source: string
 ): Array<{ gateId: string; innerId: string | null }> {
-  const blocks =
-    source.match(/<SpoilerGate\b[^>]*>[\s\S]*?<\/SpoilerGate>/g) ?? [];
+  const blocks = source.match(new RegExp(BLOCK, "g")) ?? [];
   return blocks.map((block) => {
-    const gateIdMatch = block.match(/<SpoilerGate\b[^>]*\bid="([^"]*)"/);
+    const gateIdMatch =
+      extractSpoilerGateOpenTags(block)[0]?.match(/\sid="([^"]*)"/);
     // 属性順に依存しないよう、開始タグ全体を取り出してから class と id を読む。
     const innerDivTag = (block.match(/<div\b[^>]*>/g) ?? []).find((tag) =>
       tag
