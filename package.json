@@ -19,16 +19,16 @@
   "dependencies": {
     "@astrojs/sitemap": "3.7.6",
     "astro": "7.4.13",
-    "sharp": "0.35.5"
+    "sharp": "0.35.6"
   },
   "devDependencies": {
     "@astrojs/check": "0.9.12",
     "@axe-core/playwright": "^4.12.1",
     "@biomejs/biome": "2.6.9",
     "@playwright/test": "1.65.1",
-    "lefthook": "2.2.2",
+    "lefthook": "2.2.4",
     "typescript": "5.9.3",
     "vitest": "4.1.12",
-    "wrangler": "4.168.0"
+    "wrangler": "4.169.1"
   }
 }
