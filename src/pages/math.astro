@@ -124,8 +124,9 @@ import BaseLayout from "../layouts/BaseLayout.astro";
         <span>N(t)</span>：時刻 t での量<br>
         <span>N₀</span>：初期量<br>
         <span>T_d</span>：倍増時間（この時間が経つと2倍になる）<br><br>
-        別の書き方：N(t) = N₀ × e^(r·t)　← r は増殖率（自然対数の底 e を使う形）<br><br>
-        <span style="color:var(--aurora);">72の法則</span>：倍増時間 ≈ 72 ÷ 増殖率(%)　例：毎年10%増加なら約7.2年で2倍
+        別の書き方：N(t) = N₀ × e^(r·t)　← r は連続増殖率（一瞬一瞬増え続けると考えたときの率。e は自然対数の底）<br>
+        r は「1年で何%増えるか」とは別の数。毎年10%増える（1年で1.10倍）なら r = ln(1.10) ≈ 0.095（1年あたり。ln は e を底とする対数）<br><br>
+        <span style="color:var(--aurora);">72の法則</span>：倍増までの年数 ≈ 72 ÷ 1年あたりの増加割合(%)　これは近似で、r(%) で割るのではない。例：毎年10%増加なら 72 ÷ 10 = 7.2年（正確には約7.3年）で2倍
       </div>
     </div>
     <div class="science-block">
