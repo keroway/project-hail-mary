@@ -12,6 +12,8 @@ const TOKEN = new RegExp(
     String.raw`<(script|style)\b${ATTRS}\s*(?:/>|>[\s\S]*?</\1\s*>)`,
     // template の終了タグ（入れ子は renderedTags で数える）
     String.raw`</template\s*>`,
+    // SpoilerGate の終了タグ（内側かどうかは renderedTags で数える）
+    String.raw`</SpoilerGate\s*>`,
     // 開始タグ（2: 要素名、3: 属性部）
     String.raw`<([A-Za-z][\w.:-]*)(${ATTRS})\s*/?>`,
     // {式} の開閉（4）
@@ -24,15 +26,19 @@ const TOKEN = new RegExp(
 
 // 描画対象の開始タグを、要素名と属性（name=value 単位）に分けて列挙する。
 // frontmatter・コメント・script・template・本文テキスト・別属性の値は含まない（#475）。
+// inGate は祖先に <SpoilerGate> があるか。その中身は解放まで文書ツリーに現れない（#497）。
 export function* renderedTags(source: string) {
   const body = source.replace(/^---\r?\n[\s\S]*?\r?\n---/, "");
   const token = new RegExp(TOKEN);
   let depth = 0;
   let templates = 0;
+  let gates = 0;
   for (let m = token.exec(body); m; m = token.exec(body)) {
     const [raw, , name, attrs, brace, literal] = m;
     if (raw.startsWith("</template")) {
       templates = Math.max(0, templates - 1);
+    } else if (raw.startsWith("</SpoilerGate")) {
+      if (templates === 0) gates = Math.max(0, gates - 1);
     } else if (name === "template") {
       if (!raw.endsWith("/>")) templates++;
     } else if (brace) {
@@ -46,7 +52,9 @@ export function* renderedTags(source: string) {
         attrs: Array.from(attrs.matchAll(new RegExp(ATTR, "g")), ([attr]) =>
           attr.trim()
         ),
+        inGate: gates > 0,
       };
+      if (name === "SpoilerGate" && !raw.endsWith("/>")) gates++;
     }
   }
 }

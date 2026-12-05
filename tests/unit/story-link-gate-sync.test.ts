@@ -50,9 +50,10 @@ function extractStoryLinks(source: string) {
 }
 
 // 描画対象の要素が id="<id>" 属性を持つか（ゲートなしリンクの破損検出用）。
+// SpoilerGate の内側の ID は解放前に存在しないので数えない。ゲート自体の ID は数える（#497）。
 function hasAnchor(source: string, id: string): boolean {
   for (const tag of renderedTags(source)) {
-    if (idOf(tag.attrs) === id) return true;
+    if (!tag.inGate && idOf(tag.attrs) === id) return true;
   }
   return false;
 }
@@ -164,6 +165,44 @@ describe("hasAnchor（コメント・template 内の ID）", () => {
         "phase01"
       )
     ).toBe(true);
+  });
+});
+
+describe("hasAnchor（SpoilerGate の内側の ID, #497）", () => {
+  const gate = (inner: string) =>
+    `<SpoilerGate id="phase05" minChapter={9}>${inner}</SpoilerGate>`;
+
+  it("ゲート内だけの ID はアンカーなし、ゲート自体の ID はありとして扱う", () => {
+    const src = gate('<div id="phase01"></div>');
+    expect(hasAnchor(src, "phase01")).toBe(false);
+    expect(hasAnchor(src, "phase05")).toBe(true);
+  });
+
+  it("入れ子のゲートを閉じても、外側のゲート内はアンカーなしのまま", () => {
+    const src = gate(`${gate("")}<div id="phase01"></div>`);
+    expect(hasAnchor(src, "phase01")).toBe(false);
+  });
+
+  it.each([
+    ["閉じたゲートの後", gate("<p></p>")],
+    ["自己終了のゲートの後", '<SpoilerGate id="x" minChapter={9} />'],
+    ["コメント内の開始タグの後", "<!-- <SpoilerGate> -->"],
+    ["template 内の終了タグを含むゲートの後", gate("<template></template>")],
+  ])("%s の ID はアンカーとして扱う", (_name, before) => {
+    expect(hasAnchor(`${before}<div id="phase01"></div>`, "phase01")).toBe(
+      true
+    );
+  });
+
+  it("実ページの phase01 をゲート内へ移すとアンカーなしになる", () => {
+    const src = read("physics.astro")
+      .replace(' id="phase01"', "")
+      .replace(
+        /(<SpoilerGate id="phase05"[^>]*>)/,
+        '$1<div id="phase01"></div>'
+      );
+    expect(src).toContain('<div id="phase01">');
+    expect(hasAnchor(src, "phase01")).toBe(false);
   });
 });
 
