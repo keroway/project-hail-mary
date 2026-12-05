@@ -18,7 +18,7 @@ const typeIcon: Record<string, string> = {
 };
 ---
 {items.length > 0 && (
-  <div class="links-block citations-block">
+  <div class="links-block citations-block" data-citation-key={`${page}:${phaseId}`}>
     <h3 class="block-label">📚 一次資料</h3>
     <div class="link-grid">
       {items.map((c) => (
