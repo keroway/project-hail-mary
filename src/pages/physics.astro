@@ -156,13 +156,13 @@ import BaseLayout from "../layouts/BaseLayout.astro";
       <h3 class="block-label">🔬 科学解説：単振動と重力</h3>
       <div class="science-content">
         <p>振り子の最大の不思議は、<span class="hl-blue">「重さが違っても周期が同じ」</span>ことだ。鉄のおもりでも木のおもりでも、同じ長さの紐なら同じ時間で揺れる。これをガリレオが発見した（16世紀）。</p><br>
-        <p>なぜそうなるのか？重い物体は重力を強く受けるが、同時に「動かしにくさ（慣性）」も大きい。この2つがちょうど打ち消し合うため、質量が消える。残るのは<span class="hl-green">「紐の長さ」と「重力加速度 g」だけ</span>だ。</p>
+        <p>なぜそうなるのか？重い物体は重力を強く受けるが、同時に「動かしにくさ（慣性）」も大きい。この2つがちょうど打ち消し合うため、質量が消える。小さく揺らす場合、周期を決めるものとして残るのは<span class="hl-green">「紐の長さ」と「重力加速度 g」だけ</span>だ（大きく振ると、振れ幅によって周期が少し長くなる）。</p>
       </div>
     </div>
     <ScienceDiagram
       kind="pendulum"
-      title="振り子の周期は、おもりの重さではなく長さ L と重力 g で決まる"
-      caption="同じ長さなら重いおもりでも軽いおもりでも同じ周期になる。グレースはこの性質を使って船内の加速度を逆算した。"
+      title="小さく揺らす振り子の周期は、おもりの重さではなく長さ L と重力 g で決まる"
+      caption="小さな揺れなら、同じ長さの振り子は重いおもりでも軽いおもりでもほぼ同じ周期になる。グレースはこの性質を使って船内の加速度を逆算した。図の振れ角は、見やすいように大きく描いている。"
     />
     <div class="formula-box" data-label="FORMULA">
       <span class="formula">T = 2π√(L / g)</span>
@@ -171,7 +171,8 @@ import BaseLayout from "../layouts/BaseLayout.astro";
         <span>L</span>：振り子の長さ（メートル）<br>
         <span>g</span>：重力加速度（地球では約9.8 m/s²）<br><br>
         ← <span>g</span> について解くと：<span style="color:var(--aurora)">g = 4π²L / T²</span><br>
-        つまり、L と T を測れば g を求められる。グレースはまさにこれをやった。
+        つまり、L と T を測れば g を求められる。グレースはまさにこれをやった。<br><br>
+        ※ どちらの式も、小さく揺らしたとき（振れ角が小さいとき）の近似だ。
       </div>
     </div>
     <div class="person-block">
@@ -186,7 +187,7 @@ import BaseLayout from "../layouts/BaseLayout.astro";
       <ol class="experiment-steps">
         <li>糸（30〜100cm）に重りをつけ、天井や棚から垂らす</li>
         <li>糸の長さ L を正確に測る（メートル単位）</li>
-        <li>小さく揺らし、10往復の時間をストップウォッチで計る</li>
+        <li>小さく揺らし、10往復の時間をストップウォッチで計る（大きく振ると周期が長くなり、計算した g が小さく出てしまう）</li>
         <li>その時間を10で割って周期 T を求める</li>
         <li>g = 4π²L / T² に代入して計算する</li>
         <li>答えが 9.7〜9.9 に近ければ成功。誤差の原因を考えよう</li>
