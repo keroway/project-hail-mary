@@ -8,31 +8,6 @@ function read(file: string): string {
   return readFileSync(join(PAGES_DIR, file), "utf-8");
 }
 
-// story.astro の timeline-item リンクを { href, minChapter } に抽出する。
-function extractStoryLinks(source: string) {
-  const links: { page: string; id: string; minChapter: number | null }[] = [];
-  // 属性順に依存せず、class に timeline-item を含む <a> を列挙する（#419）。
-  for (const m of source.matchAll(
-    /<a\b(?=[^>]*\bclass="[^"]*\btimeline-item\b[^"]*")[^>]*>/g
-  )) {
-    const tag = m[0];
-    // 章条件付きは初期HTMLで href を持たず data-original-href に保持する（#441）。
-    // 属性名は直前の空白まで含めて完全一致させ、data-href などを href と読まない（#470）。
-    const min = tag.match(/\sdata-min-chapter="(\d+)"/);
-    const attr = min ? "data-original-href" : "href";
-    const href = tag.match(new RegExp(`\\s${attr}="/(\\w+)#(\\w+)"`));
-    if (!href) {
-      throw new Error(`timeline-item の ${attr} を解析できません: ${tag}`);
-    }
-    links.push({
-      page: href[1],
-      id: href[2],
-      minChapter: min ? Number(min[1]) : null,
-    });
-  }
-  return links;
-}
-
 // .astro ソースを字句に区切る正規表現。属性値は引用符・{式}（入れ子2段まで）を丸ごと読む。
 const BRACED = String.raw`\{(?:[^{}]|\{(?:[^{}]|\{[^{}]*\})*\})*\}`;
 const ATTR = String.raw`\s*(?:${BRACED}|[^\s"'<>/={}]+(?:\s*=\s*(?:"[^"]*"|'[^']*'|${BRACED}|[^\s"'<>{}]+))?)`;
@@ -90,6 +65,48 @@ function idOf(attrs: string[]): string | undefined {
     const value = attr.match(/^id\s*=\s*(["'])(.*)\1$/);
     if (value) return value[2];
   }
+}
+
+// 属性名が完全一致する属性の値を返す（引用符の種類は問わない）。
+function attrOf(attrs: string[], name: string): string | undefined {
+  for (const attr of attrs) {
+    const m = attr.match(
+      /^([^\s=]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'{}]+))$/
+    );
+    if (m?.[1] === name) return m[2] ?? m[3] ?? m[4];
+  }
+}
+
+// 描画対象の <a> のうち、class に timeline-item を持つものを属性順に依存せず列挙する（#419, #493）。
+function timelineItems(source: string): string[][] {
+  return Array.from(renderedTags(source))
+    .filter(
+      ({ name, attrs }) =>
+        name === "a" &&
+        attrOf(attrs, "class")?.split(/\s+/).includes("timeline-item")
+    )
+    .map(({ attrs }) => attrs);
+}
+
+// story.astro の timeline-item リンクを { href, minChapter } に抽出する。
+function extractStoryLinks(source: string) {
+  return timelineItems(source).map((attrs) => {
+    // 章条件付きは初期HTMLで href を持たず data-original-href に保持する（#441）。
+    // 属性名は完全一致させ、data-href などを href と読まない（#470）。
+    const min = attrOf(attrs, "data-min-chapter")?.match(/^\d+$/);
+    const attr = min ? "data-original-href" : "href";
+    const href = attrOf(attrs, attr)?.match(/^\/(\w+)#(\w+)$/);
+    if (!href) {
+      throw new Error(
+        `timeline-item の ${attr} を解析できません: <a ${attrs.join(" ")}>`
+      );
+    }
+    return {
+      page: href[1],
+      id: href[2],
+      minChapter: min ? Number(min[0]) : null,
+    };
+  });
 }
 
 // 描画対象の要素が id="<id>" 属性を持つか（ゲートなしリンクの破損検出用）。
@@ -247,6 +264,20 @@ describe("extractStoryLinks", () => {
     ]);
   });
 
+  it("class が単一引用符でも壊れたアンカーのリンクを検査対象にする（#493）", () => {
+    const src = "<a class='timeline-item' href='/physics#missing999'>x</a>";
+    expect(extractStoryLinks(src)).toEqual([
+      { page: "physics", id: "missing999", minChapter: null },
+    ]);
+    expect(hasAnchor(read("physics.astro"), "missing999")).toBe(false);
+  });
+
+  it("コメント内や別属性の値内の timeline-item は抽出しない", () => {
+    const src =
+      '<!-- <a class="timeline-item" href="/physics#old">x</a> --><a title="class=\'timeline-item\'" href="/x#y">n</a>';
+    expect(extractStoryLinks(src)).toEqual([]);
+  });
+
   it("href 自体が無い項目も失敗する", () => {
     const src = '<a class="timeline-item">x</a>';
     expect(() => extractStoryLinks(src)).toThrow(/href を解析できません/);
@@ -286,16 +317,14 @@ describe("story.astro のリンクと遷移先 SpoilerGate の章条件の一致
   });
 
   it("章条件付き項目は初期HTMLで href を持たず aria-disabled を付ける（#441）", () => {
-    const tags = [
-      ...read("story.astro").matchAll(
-        /<a\b(?=[^>]*\bclass="[^"]*\btimeline-item\b)[^>]*\bdata-min-chapter="\d+"[^>]*>/g
-      ),
-    ].map((m) => m[0]);
+    const tags = timelineItems(read("story.astro")).filter(
+      (attrs) => attrOf(attrs, "data-min-chapter") !== undefined
+    );
     expect(tags.length).toBe(links.filter((l) => l.minChapter !== null).length);
-    for (const tag of tags) {
-      expect(tag).not.toMatch(/(?<!-)\bhref=/);
-      expect(tag).toMatch(/data-original-href="\/\w+#\w+"/);
-      expect(tag).toMatch(/aria-disabled="true"/);
+    for (const attrs of tags) {
+      expect(attrOf(attrs, "href")).toBeUndefined();
+      expect(attrOf(attrs, "data-original-href")).toMatch(/^\/\w+#\w+$/);
+      expect(attrOf(attrs, "aria-disabled")).toBe("true");
     }
   });
 
