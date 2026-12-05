@@ -6,22 +6,36 @@ import {
   getCitationsFor,
   type PageId,
 } from "../../src/data/citations";
+import { attrOf, renderedTags } from "./astro-tags";
 
 const PAGES_DIR = join(__dirname, "../../src/pages");
 
 // `<CitationList page="..." phaseId="..." />` の呼び出しを .astro ソースから抽出する。
 // citations.ts のデータを直接列挙せず .astro を正とすることで、
 // ページ側の呼び出しとデータの対応漏れ（#172 と同種の回帰）を機械的に検知する。
-// 開始タグ全体を取り出してから page / phaseId を取得するため、属性の並び順に依存しない。
+// 描画対象の開始タグだけを読むので、コメント内に残る呼び出しは数えない（#496）。
 // page / phaseId のどちらかが取れない呼び出しは黙って落とさず null で返す。
 function parseCitationListTags(
   source: string
 ): Array<{ page: string | null; phaseId: string | null }> {
-  const tags = source.matchAll(/<CitationList\b[^>]*>/g);
-  return Array.from(tags, ([tag]) => ({
-    page: /\spage="([^"]+)"/.exec(tag)?.[1] ?? null,
-    phaseId: /\sphaseId="([^"]+)"/.exec(tag)?.[1] ?? null,
-  }));
+  return Array.from(renderedTags(source))
+    .filter(({ name }) => name === "CitationList")
+    .map(({ attrs }) => ({
+      page: attrOf(attrs, "page") ?? null,
+      phaseId: attrOf(attrs, "phaseId") ?? null,
+    }));
+}
+
+// citations のうち、呼び出しから参照されていないキーを返す。
+function findOrphans(
+  calls: Array<{ page: string | null; phaseId: string | null }>
+): string[] {
+  const referenced = new Set(
+    calls.map(({ page, phaseId }) => `${page}:${phaseId}`)
+  );
+  return [...new Set(citations.map((c) => `${c.page}:${c.phaseId}`))].filter(
+    (key) => !referenced.has(key)
+  );
 }
 
 function extractCitationListCalls(): Array<{
@@ -87,14 +101,24 @@ describe("CitationList呼び出しとcitations.tsの対応関係", () => {
   );
 
   it("citations.ts側の全エントリは、いずれかのページのCitationList呼び出しから参照されている（孤立データの検知）", () => {
-    const referenced = new Set(
-      calls.map(({ page, phaseId }) => `${page}:${phaseId}`)
-    );
-    const orphans = citations
-      .map((c) => `${c.page}:${c.phaseId}`)
-      .filter((key, index, self) => self.indexOf(key) === index)
-      .filter((key) => !referenced.has(key));
-
-    expect(orphans).toEqual([]);
+    expect(findOrphans(calls)).toEqual([]);
   });
+
+  it.each([
+    ["HTML コメント", "<!-- ", " -->"],
+    ["式内コメント", "{/* ", " */}"],
+  ])(
+    "phase01 の呼び出しを%sで囲むと孤立キーとして検知する",
+    (_, open, close) => {
+      const source = readFileSync(join(PAGES_DIR, "physics.astro"), "utf-8");
+      const tag = /<CitationList\b[^>]*\bphaseId="phase01"[^>]*>/;
+      expect(source).toMatch(tag);
+      const commented = source.replace(tag, (m) => `${open}${m}${close}`);
+      const others = calls.filter((c) => c.file !== "physics.astro");
+
+      expect(
+        findOrphans([...others, ...parseCitationListTags(commented)])
+      ).toEqual(["physics:phase01"]);
+    }
+  );
 });
