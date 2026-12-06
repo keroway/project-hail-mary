@@ -52,7 +52,7 @@ import BaseLayout from "../layouts/BaseLayout.astro";
       <div class="science-content">
         <p>太陽の質量は約2×10³⁰ kg、電子の質量は約9×10⁻³¹ kg。この2つを同じ数直線上で比較しようとすると途方もない。そこで<span class="hl-amber">対数（logarithm）</span>を使う。</p><br>
         <p>log₁₀(x) は「10を何乗したらxになるか」を返す。</p>
-        <ul style="margin:10px 0 10px 20px; font-size:13px; color:rgba(232,244,253,0.75); line-height:2.2;">
+        <ul style="margin:10px 0 10px 20px; font-size:calc(13px * var(--font-scale)); color:rgba(232,244,253,0.75); line-height:2.2;">
           <li>log₁₀(100) = 2 → 10² = 100</li>
           <li>log₁₀(1,000,000) = 6 → 10⁶ = 1,000,000</li>
           <li>log₁₀(0.001) = -3 → 10⁻³ = 0.001</li>
@@ -113,7 +113,7 @@ import BaseLayout from "../layouts/BaseLayout.astro";
       <h3 class="block-label">🔬 数学解説：指数関数——「少し先」が急変する理由</h3>
       <div class="science-content">
         <p>毎日2倍に増えるものが1個あるとする。30日後には何個になるか？</p>
-        <p style="margin:10px 0; font-family:'Space Mono',monospace; font-size:13px; color:var(--aurora);">1 → 2 → 4 → 8 → 16 … → 2³⁰ = 1,073,741,824（約10億）</p>
+        <p style="margin:10px 0; font-family:'Space Mono',monospace; font-size:calc(13px * var(--font-scale)); color:var(--aurora);">1 → 2 → 4 → 8 → 16 … → 2³⁰ = 1,073,741,824（約10億）</p>
         <p>30日で10億個。しかも28日目まではたった2億6千万——「まだ大丈夫」と思った2日後に4倍になる。<span class="hl-amber">指数関数の怖さは「終盤の爆発」</span>にある。</p><br>
         <p>一般に、倍増時間 T_d（一定量が2倍になるまでの時間）を使うと：</p>
       </div>
@@ -134,7 +134,7 @@ import BaseLayout from "../layouts/BaseLayout.astro";
       <div class="science-content">
         <p>物語の冒頭、JAXA の観測衛星「アマテラス」が捉えた太陽の明るさの変化はわずか<span class="hl-amber">0.01%</span>。しかし専門家たちはこう予測する——<span class="hl-amber">9 年後に 1%、20 年後に 5%</span>減少すると。</p><br>
         <p>もし「毎年同じ量ずつ減る」線形の減少なら、9 年で 1% に達するペースは 20 年で約 2.2% にしかならないはず。作中の予測 (5%) はその 2 倍以上。<span class="hl-amber">一定量ずつの減り方より、後半が速い</span>ことが分かる。ただし、この 3 つの数字は増える割合が一定の指数関数にぴったり当てはまるわけではない（0.01% → 1% の 9 年間は 100 倍、1% → 5% の 11 年間は 5 倍）。</p>
-        <ul style="margin:10px 0 10px 20px; font-size:13px; color:rgba(232,244,253,0.75); line-height:2.2;">
+        <ul style="margin:10px 0 10px 20px; font-size:calc(13px * var(--font-scale)); color:rgba(232,244,253,0.75); line-height:2.2;">
           <li>観測時点：0.01%（アマテラスが捉えた初期値）</li>
           <li>9 年後の累積：1%</li>
           <li>20 年後の累積：5% ← 地球の農業が崩壊し始めるレベル</li>
@@ -147,7 +147,7 @@ import BaseLayout from "../layouts/BaseLayout.astro";
       <div class="science-content">
         <p>「バイバイン」は、かけた食べ物を<span class="hl-amber">5分ごとに2倍</span>に増やすひみつ道具。のびたが栗まんじゅうにかけたら食べきれなくなり、最終的にロケットで宇宙へ追放するはめになる——日本で最もポピュラーな「指数関数の暴走」だ。</p>
         <p style="margin-top:12px;">栗まんじゅう1個（体積 約50 cm³）にかけたら、地球（体積 1.08 × 10²⁷ cm³）が埋め尽くされるまで何分かかるか？</p>
-        <ul style="margin:10px 0 10px 20px; font-size:13px; color:rgba(232,244,253,0.75); line-height:2.2;">
+        <ul style="margin:10px 0 10px 20px; font-size:calc(13px * var(--font-scale)); color:rgba(232,244,253,0.75); line-height:2.2;">
           <li>必要な個数：1.08 × 10²⁷ ÷ 50 ≈ <span style="font-family:'Space Mono',monospace;">2.16 × 10²⁵</span> 個</li>
           <li>倍増回数：log₂(2.16 × 10²⁵) ≈ 84.16 → <span class="hl-amber">85 回</span></li>
           <li>所要時間：85 × 5分 = <span class="hl-amber">425分（7時間5分）</span></li>
@@ -260,7 +260,7 @@ import BaseLayout from "../layouts/BaseLayout.astro";
         <div class="science-content">
           <p>私たちが普段使う<span class="hl-amber">10 進数</span>は、0〜9 の 10 種類の数字を使い、「10 になると桁が上がる」しくみだ。たとえば 123 は 1×100 + 2×10 + 3 を意味する。</p><br>
           <p>もしこれが「6 で桁上がりする」<span class="hl-amber">6 進数</span>だったら、6 進の「123」は 1×36 + 2×6 + 3 = 51（10 進）となる。N 進数とは、その「桁上がりの基準が N」になっただけのしくみだ。</p>
-          <ul style="margin:10px 0 10px 20px; font-size:13px; color:rgba(232,244,253,0.75); line-height:2.2;">
+          <ul style="margin:10px 0 10px 20px; font-size:calc(13px * var(--font-scale)); color:rgba(232,244,253,0.75); line-height:2.2;">
             <li>10 進の 13 → 6 進では「21」（2×6 + 1）</li>
             <li>10 進の 36 → 6 進では「100」（1×36）</li>
             <li>10 進の 7  → 6 進では「11」（1×6 + 1）</li>
@@ -273,7 +273,7 @@ import BaseLayout from "../layouts/BaseLayout.astro";
         <div class="science-content">
           <p>原作のなかではロッキーが 6 進数を使う理由は明言されない。でも、地球で 10 進数が広く使われている理由を考えると、ヒントがある——<span class="hl-amber">私たちが両手で 10 本の指を持っているから</span>。</p><br>
           <p>ロッキーの身体描写（指 3 本・腕 5 本）から考えられる可能性は、たとえば次のようなものだ：</p>
-          <ul style="margin:10px 0 10px 20px; font-size:13px; color:rgba(232,244,253,0.75); line-height:2.2;">
+          <ul style="margin:10px 0 10px 20px; font-size:calc(13px * var(--font-scale)); color:rgba(232,244,253,0.75); line-height:2.2;">
             <li><span class="hl-amber">説 A</span>：もし「2 本の腕で数える」習慣があれば、3 × 2 = 6 本指で数えることになり、ちょうど 6 進数につながる</li>
             <li><span class="hl-amber">説 B</span>：1 本の腕の指 3 本それぞれに 2 つの関節があり、計 6 ヶ所で 0〜5 を表現していたのかもしれない</li>
           </ul>
@@ -284,7 +284,7 @@ import BaseLayout from "../layouts/BaseLayout.astro";
         <h3 class="block-label">🔬 数学解説③：人類史に残る 10 以外の進数</h3>
         <div class="science-content">
           <p>「10 進数だけが当たり前」ではない。地球の歴史にも、さまざまな進数が登場する。</p>
-          <ul style="margin:10px 0 10px 20px; font-size:13px; color:rgba(232,244,253,0.75); line-height:2.2;">
+          <ul style="margin:10px 0 10px 20px; font-size:calc(13px * var(--font-scale)); color:rgba(232,244,253,0.75); line-height:2.2;">
             <li><span class="hl-amber">バビロニア 60 進数</span>：60 は 1, 2, 3, 4, 5, 6, 10, 12, 15, 20, 30, 60 と多くの約数を持ち、割り算に強い。<strong>現代の時計の 60 分・60 秒、円の 360 度</strong>はこの名残</li>
             <li><span class="hl-amber">12 進数の名残</span>：1 ダース = 12 個、英語の eleven/twelve に独立した語彙、時計の 12 時間制。「12 個セット」が日常にいまも残る</li>
             <li><span class="hl-amber">マヤ 20 進数</span>：手の指と足の指、合わせて 20 本で数えたという説がある</li>
