@@ -390,6 +390,57 @@ test.describe("SpoilerGate: 読了章に応じたネタバレロックの開閉"
     ).toBe("26");
   });
 
+  test("数値欄を編集中に別タブ相当のstorageイベントが届いても下書きは維持され、バー・スライダーは同期する（#530）", async ({
+    page,
+  }) => {
+    await setChapter(page, 25);
+    await page.goto("/");
+    await expect(page.locator("#chapter-dialog")).toHaveAttribute("open", "");
+
+    const num = page.locator("#chapter-number");
+    await num.fill("26");
+    await expect(num).toBeFocused();
+
+    await page.evaluate((key) => {
+      window.localStorage.setItem(key, "9");
+      window.dispatchEvent(new StorageEvent("storage", { key }));
+    }, STORAGE_KEY);
+
+    await expect(page.locator("#cc-text")).toHaveText("第9章まで");
+    await expect(page.locator("#chapter-range")).toHaveValue("9");
+    await expect(num).toHaveValue("26");
+    await expect(num).toBeFocused();
+
+    // 確定すると下書きの26が保存される
+    await num.blur();
+    await expect(page.locator("#chapter-range")).toHaveValue("26");
+    expect(
+      await page.evaluate(
+        (key) => window.localStorage.getItem(key),
+        STORAGE_KEY
+      )
+    ).toBe("26");
+  });
+
+  test("数値欄にフォーカスがあっても未編集なら別タブ相当のstorageイベントで同期値に更新される（#530）", async ({
+    page,
+  }) => {
+    await setChapter(page, 25);
+    await page.goto("/");
+    await expect(page.locator("#chapter-dialog")).toHaveAttribute("open", "");
+
+    const num = page.locator("#chapter-number");
+    await num.focus();
+
+    await page.evaluate((key) => {
+      window.localStorage.setItem(key, "9");
+      window.dispatchEvent(new StorageEvent("storage", { key }));
+    }, STORAGE_KEY);
+
+    await expect(num).toHaveValue("9");
+    await expect(page.locator("#chapter-range")).toHaveValue("9");
+  });
+
   test("数値欄を編集中に空にしても確定済みの読了章は保持され、確定時に0が保存される（#440）", async ({
     page,
   }) => {
