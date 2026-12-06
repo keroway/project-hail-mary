@@ -724,6 +724,15 @@ html[data-mobile-hero='enabled'] .phase-hero.is-in-view {
 .link-title { font-size: calc(13px * var(--font-scale)); color: var(--aurora); display: block; margin-bottom: 2px; line-height: 1.4; }
 .link-desc { font-size: calc(11px * var(--font-scale)); color: var(--dim-star); line-height: 1.5; }
 .link-text { flex: 1; }
+/* 外部リンクの新規タブ予告（decorateExternalLinks が付与。画面表示かつ読み上げ対象） */
+.ext-note {
+  display: block;
+  margin-top: 4px;
+  font-size: calc(11px * var(--font-scale));
+  color: var(--dim-star);
+  line-height: 1.5;
+}
+a:not(.link-item) > .ext-note { display: inline; margin-top: 0; font-size: inherit; }
 
 /* ===== Citations block (一次資料) ===== */
 .citations-block .block-label { color: var(--warm-star); }
