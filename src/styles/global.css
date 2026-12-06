@@ -384,7 +384,7 @@ body::before {
 
 .accessibility-label {
   font-family: 'Space Mono', monospace;
-  font-size: 10px;
+  font-size: calc(10px * var(--font-scale));
   letter-spacing: 0.16em;
   color: var(--dim-star);
   margin-bottom: 8px;

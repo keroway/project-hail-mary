@@ -114,6 +114,41 @@ test.describe("文字サイズ設定がネタバレゲートの案内にも反�
   }
 });
 
+// #531: 表示設定パネルの項目名も文字サイズ設定に追従すること
+test("表示設定パネルの項目名が特大で標準より大きくなる(#531)", async ({
+  page,
+}) => {
+  await page.goto("/physics");
+  await page.locator("#accessibility-toggle").click();
+  const labels = page.locator("#accessibility-panel .accessibility-label");
+  await expect(labels).toHaveCount(4);
+  await expect(labels.first()).toBeVisible();
+  const readSize = () =>
+    labels.evaluateAll((els) =>
+      els.map((e) => parseFloat(getComputedStyle(e).fontSize))
+    );
+
+  const base = await readSize();
+
+  await page.evaluate(
+    (key) =>
+      window.localStorage.setItem(key, JSON.stringify({ fontScale: "xlarge" })),
+    STORAGE_KEY
+  );
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute(
+    "data-font-scale",
+    "xlarge"
+  );
+  await page.locator("#accessibility-toggle").click();
+  await expect(labels.first()).toBeVisible();
+
+  const scaled = await readSize();
+  for (const [i, size] of scaled.entries()) {
+    expect(size).toBeGreaterThan(base[i]);
+  }
+});
+
 // #526: トップの読了章設定とストーリー順のタイムラインも文字サイズ設定に追従すること
 test.describe("文字サイズ設定がトップの読了章設定・ストーリー順にも反映される(#526)", () => {
   const targets = [
