@@ -6,11 +6,11 @@
  * ページを追加・削除するときはこのファイルだけを変更する。
  */
 export const PAGES = [
-  { path: "/" },
-  { path: "/story" },
-  { path: "/physics" },
-  { path: "/chemistry" },
-  { path: "/biology" },
-  { path: "/math" },
-  { path: "/notes" },
+  { path: "/", h1: /^プロジェクト・ヘイルメアリー\s*科学入門ガイド$/ },
+  { path: "/story", h1: /^ストーリー順に読む$/ },
+  { path: "/physics", h1: /科学入門ガイド\s*—\s*物理学編$/ },
+  { path: "/chemistry", h1: /科学入門ガイド\s*—\s*化学編$/ },
+  { path: "/biology", h1: /科学入門ガイド\s*—\s*生物編$/ },
+  { path: "/math", h1: /科学入門ガイド\s*—\s*数学編$/ },
+  { path: "/notes", h1: /科学入門ガイド\s*—\s*余談・コラム編$/ },
 ] as const;
