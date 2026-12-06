@@ -1133,14 +1133,14 @@ html[data-contrast='high'] .link-desc {
 }
 .tl-title {
   font-family: 'Shippori Mincho', serif;
-  font-size: 15px;
+  font-size: calc(15px * var(--font-scale));
   color: var(--white-star);
   line-height: 1.4;
   margin-bottom: 4px;
 }
 .tl-meta {
   font-family: 'Space Mono', monospace;
-  font-size: 10px;
+  font-size: calc(10px * var(--font-scale));
   color: var(--dim-star);
 }
 .tl-lock {

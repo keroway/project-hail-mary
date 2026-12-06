@@ -75,3 +75,42 @@ test.describe("文字サイズ設定が化学編・生物編の比較表・カ�
     });
   }
 });
+
+// #526: トップの読了章設定とストーリー順のタイムラインも文字サイズ設定に追従すること
+test.describe("文字サイズ設定がトップの読了章設定・ストーリー順にも反映される(#526)", () => {
+  const targets = [
+    { path: "/", selector: ".cs-preset" },
+    { path: "/", selector: ".cs-number" },
+    { path: "/story", selector: ".tl-title" },
+    { path: "/story", selector: ".tl-meta" },
+  ];
+  for (const { path, selector } of targets) {
+    test(`${path} ${selector}: 特大で標準より大きくなる`, async ({ page }) => {
+      await page.addInitScript(() =>
+        window.localStorage.setItem("hailmary-chapter", "9")
+      );
+      await page.goto(path);
+      const el = page.locator(selector).first();
+      const readSize = () =>
+        el.evaluate((e) => parseFloat(getComputedStyle(e).fontSize));
+
+      const base = await readSize();
+
+      await page.evaluate(
+        (key) =>
+          window.localStorage.setItem(
+            key,
+            JSON.stringify({ fontScale: "xlarge" })
+          ),
+        STORAGE_KEY
+      );
+      await page.reload();
+      await expect(page.locator("html")).toHaveAttribute(
+        "data-font-scale",
+        "xlarge"
+      );
+
+      expect(await readSize()).toBeGreaterThan(base);
+    });
+  }
+});
