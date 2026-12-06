@@ -120,12 +120,13 @@ test("表示設定パネルの項目名が特大で標準より大きくなる(#
 }) => {
   await page.goto("/physics");
   await page.locator("#accessibility-toggle").click();
-  const label = page
-    .locator("#accessibility-panel .accessibility-label")
-    .first();
-  await expect(label).toBeVisible();
+  const labels = page.locator("#accessibility-panel .accessibility-label");
+  await expect(labels).toHaveCount(4);
+  await expect(labels.first()).toBeVisible();
   const readSize = () =>
-    label.evaluate((e) => parseFloat(getComputedStyle(e).fontSize));
+    labels.evaluateAll((els) =>
+      els.map((e) => parseFloat(getComputedStyle(e).fontSize))
+    );
 
   const base = await readSize();
 
@@ -140,9 +141,12 @@ test("表示設定パネルの項目名が特大で標準より大きくなる(#
     "xlarge"
   );
   await page.locator("#accessibility-toggle").click();
-  await expect(label).toBeVisible();
+  await expect(labels.first()).toBeVisible();
 
-  expect(await readSize()).toBeGreaterThan(base);
+  const scaled = await readSize();
+  for (const [i, size] of scaled.entries()) {
+    expect(size).toBeGreaterThan(base[i]);
+  }
 });
 
 // #526: トップの読了章設定とストーリー順のタイムラインも文字サイズ設定に追従すること
