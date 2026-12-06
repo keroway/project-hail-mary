@@ -729,13 +729,9 @@ import { MAX_CHAPTER } from "../scripts/chapter";
 
     // Number input
     const numEl = document.getElementById('chapter-number') as HTMLInputElement | null;
+    // 編集中(input)は保存せず、確定(change)時にだけ正規化して保存する。
+    // 25→26 と打ち直すとき、途中の「2」が保存・通知されるのを防ぐ（#440, #515）。
     numEl?.addEventListener('change', () => setChapter(parseChapterInput(numEl.value)));
-    numEl?.addEventListener('input', () => {
-      // 編集中の空欄は確定値を保持する（0 への正規化は change 時）。
-      if (numEl.value.trim() === '') return;
-      const v = parseChapterInput(numEl.value);
-      if (Number.isFinite(v)) setChapter(v);
-    });
 
     // Confirm button — just closes (changes already applied)
     document.getElementById('cd-confirm')?.addEventListener('click', closeDialog);

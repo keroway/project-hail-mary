@@ -335,6 +335,61 @@ test.describe("SpoilerGate: 読了章に応じたネタバレロックの開閉"
     );
   });
 
+  test("数値欄を25から26へ打ち直す途中の2は保存されず、確定時に26が保存される（#515）", async ({
+    page,
+  }) => {
+    await setChapter(page, 25);
+    await page.goto("/");
+    await expect(page.locator("#chapter-dialog")).toHaveAttribute("open", "");
+
+    // 保存(setItem)と chapterChanged の履歴を記録し、途中値の一時保存も検出する
+    await page.evaluate((key) => {
+      const w = window as unknown as {
+        __saved: string[];
+        __notified: number[];
+      };
+      w.__saved = [];
+      w.__notified = [];
+      const orig = Storage.prototype.setItem;
+      Storage.prototype.setItem = function (k: string, v: string) {
+        if (k === key) w.__saved.push(v);
+        return orig.call(this, k, v);
+      };
+      document.addEventListener("chapterChanged", (e) =>
+        w.__notified.push((e as CustomEvent<number>).detail)
+      );
+    }, STORAGE_KEY);
+
+    const num = page.locator("#chapter-number");
+    await num.fill("2");
+    expect(
+      await page.evaluate(
+        (key) => window.localStorage.getItem(key),
+        STORAGE_KEY
+      )
+    ).toBe("25");
+    await expect(page.locator("#chapter-range")).toHaveValue("25");
+
+    await num.fill("26");
+    await num.blur();
+    await expect(page.locator("#chapter-range")).toHaveValue("26");
+    expect(
+      await page.evaluate(() => {
+        const w = window as unknown as {
+          __saved: string[];
+          __notified: number[];
+        };
+        return { saved: w.__saved, notified: w.__notified };
+      })
+    ).toEqual({ saved: ["26"], notified: [26] });
+    expect(
+      await page.evaluate(
+        (key) => window.localStorage.getItem(key),
+        STORAGE_KEY
+      )
+    ).toBe("26");
+  });
+
   test("数値欄を編集中に空にしても確定済みの読了章は保持され、確定時に0が保存される（#440）", async ({
     page,
   }) => {
