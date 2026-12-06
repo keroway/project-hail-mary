@@ -36,3 +36,42 @@ test.describe("文字サイズ設定が数学編・余談編の例・一覧に�
     });
   }
 });
+
+// #524: 化学編の比較表・生物編の比較カードも文字サイズ設定に追従すること
+test.describe("文字サイズ設定が化学編・生物編の比較表・カードにも反映される(#524)", () => {
+  const targets = [
+    { path: "/chemistry", selector: ".chem-table td" },
+    { path: "/chemistry", selector: ".chem-table th" },
+    { path: "/biology", selector: ".compare-card ul li" },
+    { path: "/biology", selector: ".compare-card .cc-title" },
+  ];
+  for (const { path, selector } of targets) {
+    test(`${path} ${selector}: 特大で標準より大きくなる`, async ({ page }) => {
+      await page.addInitScript(() =>
+        window.localStorage.setItem("hailmary-chapter", "9")
+      );
+      await page.goto(path);
+      const el = page.locator(selector).first();
+      const readSize = () =>
+        el.evaluate((e) => parseFloat(getComputedStyle(e).fontSize));
+
+      const base = await readSize();
+
+      await page.evaluate(
+        (key) =>
+          window.localStorage.setItem(
+            key,
+            JSON.stringify({ fontScale: "xlarge" })
+          ),
+        STORAGE_KEY
+      );
+      await page.reload();
+      await expect(page.locator("html")).toHaveAttribute(
+        "data-font-scale",
+        "xlarge"
+      );
+
+      expect(await readSize()).toBeGreaterThan(base);
+    });
+  }
+});
