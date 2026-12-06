@@ -394,16 +394,18 @@ const pageTransition = {
     if (nextOpen) getPanelOptionButtons()[0]?.focus();
   }
 
-  /* 外部リンク(target=_blank)に「新しいタブで開く」を sr-only で予告（WCAG 3.2.5）。
+  /* 外部リンク(target=_blank)に「新しいタブで開く」を画面上にも表示して予告する（WCAG 3.2.5）。
+     表示テキスト1要素のみで、読み上げにも同じ文言が一度だけ伝わる。
+     カード型リンクは flex 行のため、本文カラム(.link-text)の中に置く。
      一次資料・参考リンクやネタバレ解放後のリンクにも冪等に適用する。 */
   function decorateExternalLinks() {
     document.querySelectorAll<HTMLAnchorElement>('a[target="_blank"]').forEach((a) => {
       if (a.dataset.extDecorated) return;
       a.dataset.extDecorated = 'true';
       const note = document.createElement('span');
-      note.className = 'sr-only';
+      note.className = 'ext-note';
       note.textContent = '（新しいタブで開く）';
-      a.appendChild(note);
+      (a.querySelector<HTMLElement>('.link-text') ?? a).appendChild(note);
     });
   }
 
