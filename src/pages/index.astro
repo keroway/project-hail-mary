@@ -773,10 +773,17 @@ import { MAX_CHAPTER } from "../scripts/chapter";
     // chapterChanged は同一タブ内の CustomEvent のため他タブの変更は拾えない。
     window.addEventListener('storage', (event) => {
       if (event.key === STORAGE_KEY || event.key === null) {
+        // 数値欄を編集中(フォーカス中かつ保存済みの値と異なる)なら下書きを維持する(#530)。
+        // スライダー値は常に保存済みの章を指すため、比較の基準に使う。
+        const num = document.getElementById('chapter-number') as HTMLInputElement | null;
+        const range = document.getElementById('chapter-range') as HTMLInputElement | null;
+        const draft =
+          num && document.activeElement === num && num.value !== range?.value ? num.value : null;
         syncChapterFromStorage();
         const chapter = getChapter();
         updateCompactBar(chapter);
         updateDialogUI(chapter);
+        if (num && draft !== null) num.value = draft;
       }
     });
   }
