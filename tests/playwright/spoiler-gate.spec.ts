@@ -335,6 +335,34 @@ test.describe("SpoilerGate: 読了章に応じたネタバレロックの開閉"
     );
   });
 
+  test("数値欄を25から26へ打ち直す途中の2は保存されず、確定時に26が保存される（#515）", async ({
+    page,
+  }) => {
+    await setChapter(page, 25);
+    await page.goto("/");
+    await expect(page.locator("#chapter-dialog")).toHaveAttribute("open", "");
+
+    const num = page.locator("#chapter-number");
+    await num.fill("2");
+    expect(
+      await page.evaluate(
+        (key) => window.localStorage.getItem(key),
+        STORAGE_KEY
+      )
+    ).toBe("25");
+    await expect(page.locator("#chapter-range")).toHaveValue("25");
+
+    await num.fill("26");
+    await num.blur();
+    await expect(page.locator("#chapter-range")).toHaveValue("26");
+    expect(
+      await page.evaluate(
+        (key) => window.localStorage.getItem(key),
+        STORAGE_KEY
+      )
+    ).toBe("26");
+  });
+
   test("数値欄を編集中に空にしても確定済みの読了章は保持され、確定時に0が保存される（#440）", async ({
     page,
   }) => {
