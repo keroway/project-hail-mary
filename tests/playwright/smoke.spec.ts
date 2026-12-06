@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { isExpectedMainDocument404 } from "./expected-console-error";
 import { PAGES } from "./pages";
 
-for (const { path } of PAGES) {
+for (const { path, h1 } of PAGES) {
   test(`${path} ページが正常に表示される`, async ({ page }) => {
     const errors: string[] = [];
     const pageErrors: string[] = [];
@@ -14,6 +14,10 @@ for (const { path } of PAGES) {
     const response = await page.goto(path);
     expect(response?.status()).toBe(200);
     await expect(page.locator("main")).toBeVisible();
+    // 別ページの本文が HTTP 200 で返る回帰を検出するため、ページ固有の主見出しを確認する (#516)
+    await expect(
+      page.getByRole("main").getByRole("heading", { level: 1 })
+    ).toHaveText(h1);
     expect(errors).toEqual([]);
     expect(pageErrors).toEqual([]);
   });
