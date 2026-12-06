@@ -302,11 +302,11 @@ import BaseLayout from "../layouts/BaseLayout.astro";
     width: 100%;
     border-collapse: collapse;
     margin: 16px 0;
-    font-size: 13px;
+    font-size: calc(13px * var(--font-scale));
   }
   .chem-table th {
     font-family: 'Space Mono', monospace;
-    font-size: 10px;
+    font-size: calc(10px * var(--font-scale));
     letter-spacing: 0.15em;
     color: var(--accent);
     background: var(--accent-bg);
