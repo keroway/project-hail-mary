@@ -67,7 +67,7 @@ const EXPECTED_GATE_COUNTS: Record<(typeof PAGES)[number]["path"], number> = {
   "/story": 0,
   "/physics": 2,
   "/chemistry": 1,
-  "/biology": 2,
+  "/biology": 3,
   "/math": 1,
   "/notes": 1,
 };
