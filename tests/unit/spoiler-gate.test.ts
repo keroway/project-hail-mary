@@ -64,6 +64,19 @@ describe("SpoilerGate外への任務の経緯の露出検知", () => {
   );
 });
 
+// 固有名詞を避けた言い換えでも、異星の知性との出会いはゲート外に出さない（#544 の回帰防止）。
+const ALIEN_CONTACT_PHRASES = ["ちがう身体", "身体も文化もちがう", "知性同士"];
+
+describe("SpoilerGate外への異星の知性との出会いの露出検知", () => {
+  it.each(ALIEN_CONTACT_PHRASES)(
+    "math.astro はSpoilerGateの外側に「%s」を含まない",
+    (phrase) => {
+      const source = readFileSync(join(PAGES_DIR, "math.astro"), "utf-8");
+      expect(stripSpoilerGateBlocks(source)).not.toContain(phrase);
+    }
+  );
+});
+
 // SpoilerGate の hint/label はロック中も overlay に常時表示されるため、
 // 開始タグの属性値自体にネタバレ用語を書けない（#280 の回帰防止）。
 const SPOILER_TERMS = ["ロッキー", "タウメーバ", ...MISSION_TERMS];
