@@ -46,8 +46,15 @@ describe("SpoilerGate外へのロッキー関連ネタバレ露出検知", () =>
 });
 
 // グレースが船に乗った経緯は終盤の真相なので、ゲート外に戻さない（#537 の回帰防止）。
+const MISSION_TERMS = [
+  "任務を拒否",
+  "強制的に昏睡",
+  "投与されて",
+  "健忘薬投与",
+];
+
 describe("SpoilerGate外への任務の経緯の露出検知", () => {
-  it.each(["任務を拒否", "強制的に昏睡", "投与されて", "健忘薬投与"])(
+  it.each(MISSION_TERMS)(
     "biology.astro の「%s」はSpoilerGateの内側にだけある",
     (term) => {
       const source = readFileSync(join(PAGES_DIR, "biology.astro"), "utf-8");
@@ -59,7 +66,7 @@ describe("SpoilerGate外への任務の経緯の露出検知", () => {
 
 // SpoilerGate の hint/label はロック中も overlay に常時表示されるため、
 // 開始タグの属性値自体にネタバレ用語を書けない（#280 の回帰防止）。
-const SPOILER_TERMS = ["ロッキー", "タウメーバ"];
+const SPOILER_TERMS = ["ロッキー", "タウメーバ", ...MISSION_TERMS];
 
 function extractSpoilerGateOpenTags(source: string): string[] {
   return source.match(new RegExp(OPEN_TAG, "g")) ?? [];
