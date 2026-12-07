@@ -223,22 +223,26 @@ const captionId = caption ? `diagram-cap-${crypto.randomUUID()}` : undefined;
     <svg class="science-diagram-svg" viewBox="0 0 680 240" role="img" aria-label={title} aria-describedby={captionId}>
       <title>{title}</title>
       <defs>
-        <linearGradient id="spectrumBar" x1="0%" y1="0%" x2="100%" y2="0%">
-          <stop offset="0%" stop-color="#7dd3fc" />
-          <stop offset="18%" stop-color="#60a5fa" />
-          <stop offset="36%" stop-color="#a78bfa" />
-          <stop offset="52%" stop-color="#f472b6" />
-          <stop offset="66%" stop-color="#fb7185" />
-          <stop offset="82%" stop-color="#f59e0b" />
-          <stop offset="100%" stop-color="#fcd34d" />
+        <linearGradient id="spectrumVisible" x1="0%" y1="0%" x2="100%" y2="0%">
+          <stop offset="0%" stop-color="#8b5cf6" />
+          <stop offset="20%" stop-color="#3b82f6" />
+          <stop offset="40%" stop-color="#22c55e" />
+          <stop offset="60%" stop-color="#facc15" />
+          <stop offset="80%" stop-color="#f97316" />
+          <stop offset="100%" stop-color="#ef4444" />
         </linearGradient>
       </defs>
       <rect x="0" y="0" width="680" height="240" class="diagram-bg" />
-      <rect x="76" y="104" width="528" height="18" rx="9" fill="url(#spectrumBar)" opacity="0.7" />
+      <!-- 帯の地色は目に見えない領域(可視光の色を使わない)。左が短波長側 -->
+      <rect x="76" y="104" width="528" height="18" rx="9" class="diagram-fill-soft" />
+      <rect x="196" y="104" width="104" height="18" fill="url(#spectrumVisible)" />
       <rect x="440" y="100" width="122" height="26" rx="13" class="diagram-fill-soft" />
-      <line x1="516" y1="72" x2="516" y2="150" class="diagram-accent-line" />
-      <line x1="196" y1="84" x2="196" y2="140" class="diagram-muted-line" />
-      <text x="80" y="88" class="diagram-label">短波長 / 高エネルギー</text>
+      <line x1="516" y1="96" x2="516" y2="150" class="diagram-accent-line" />
+      <line x1="196" y1="96" x2="196" y2="132" class="diagram-muted-line" />
+      <line x1="300" y1="96" x2="300" y2="132" class="diagram-muted-line" />
+      <text x="80" y="56" class="diagram-label">短波長 / 高エネルギー</text>
+      <text x="600" y="56" text-anchor="end" class="diagram-label">長波長 / 低エネルギー</text>
+      <text x="248" y="88" text-anchor="middle" class="diagram-label">可視光</text>
       <text x="516" y="88" text-anchor="middle" class="diagram-label">赤外線</text>
       <text x="468" y="168" class="diagram-caption">Petrova line 25.984 μm</text>
       <text x="80" y="168" class="diagram-caption">可視光はごく狭い帯</text>
