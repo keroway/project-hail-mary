@@ -666,7 +666,7 @@ html[data-mobile-hero='enabled'] .phase-hero.is-in-view {
   text-align: left;
   margin-top: 12px;
 }
-.formula-note span { font-family: 'Space Mono', monospace; color: var(--accent); font-size: 11px; }
+.formula-note span { font-family: 'Space Mono', monospace; color: var(--accent); font-size: calc(11px * var(--font-scale)); }
 
 /* ===== Person block ===== */
 .person-block {

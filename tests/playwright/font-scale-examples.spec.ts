@@ -114,6 +114,51 @@ test.describe("文字サイズ設定がネタバレゲートの案内にも反�
   }
 });
 
+// #539: 図の見出し・説明文・スクロール案内と数式ノート内の記号も文字サイズ設定に追従すること
+test.describe("文字サイズ設定が図の説明文と数式ノート内の記号にも反映される(#539)", () => {
+  const selectors = [
+    ".science-diagram-title",
+    ".science-diagram-caption",
+    ".science-diagram-mobile-note",
+    ".formula-note span",
+  ];
+  // 見出しは幅600px以下で別指定があるため、両方の幅で確かめる
+  for (const width of [1280, 390]) {
+    for (const selector of selectors) {
+      test(`/physics ${selector}（幅${width}px）: 特大で標準の1.24倍になる`, async ({
+        page,
+      }) => {
+        await page.setViewportSize({ width, height: 800 });
+        await page.addInitScript(() =>
+          window.localStorage.setItem("hailmary-chapter", "9")
+        );
+        await page.goto("/physics");
+        const el = page.locator(selector).first();
+        const readSize = () =>
+          el.evaluate((e) => parseFloat(getComputedStyle(e).fontSize));
+
+        const base = await readSize();
+
+        await page.evaluate(
+          (key) =>
+            window.localStorage.setItem(
+              key,
+              JSON.stringify({ fontScale: "xlarge" })
+            ),
+          STORAGE_KEY
+        );
+        await page.reload();
+        await expect(page.locator("html")).toHaveAttribute(
+          "data-font-scale",
+          "xlarge"
+        );
+
+        expect(await readSize()).toBeCloseTo(base * 1.24, 1);
+      });
+    }
+  }
+});
+
 // #531: 表示設定パネルの項目名も文字サイズ設定に追従すること
 test("表示設定パネルの項目名が特大で標準より大きくなる(#531)", async ({
   page,

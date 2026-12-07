@@ -52,7 +52,7 @@ tests/
 │   ├── diagram-dashed-stroke.spec.ts # ScienceDiagram 補助破線の computed stroke が none でないこと
 │   ├── photosynthesis-static-flow.spec.ts # 動き抑制時に光合成図の4経路の静的矢印が表示されること
 │   ├── external-links.spec.ts  # 外部リンクの新規タブ予告（WCAG 3.2.5、動的挿入分含む）
-│   ├── font-scale-examples.spec.ts # 数学編・余談編の例・一覧と化学編・生物編の比較表・カード、トップの読了章設定、ストーリー順のタイムライン、表示設定パネルの項目名が文字サイズ設定に追従すること
+│   ├── font-scale-examples.spec.ts # 数学編・余談編の例・一覧と化学編・生物編の比較表・カード、トップの読了章設定、ストーリー順のタイムライン、表示設定パネルの項目名、図の説明文と数式ノート内の記号が文字サイズ設定に追従すること
 │   └── nav-active-state.spec.ts # SPA遷移後のナビ active/aria-current 更新
 └── unit/                        # Vitest ユニットテスト
     ├── astro-tags.ts           # .astro の描画対象タグを読む共通ヘルパー（citations / story-link-gate-sync が使用）
