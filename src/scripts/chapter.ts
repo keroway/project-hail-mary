@@ -96,13 +96,15 @@ export function navLabel(chapter: number): string {
   return `第${chapter}章まで`;
 }
 
-/** 章設定ダイアログのステータス文（ネタバレ範囲を補足）。 */
+/**
+ * 章設定ダイアログのステータス文（ネタバレ範囲を補足）。
+ * スライダーのドラッグ中は未読の章の文言も表示されるため、固有名詞や出来事を書かない。
+ */
 export function statusLabel(chapter: number): string {
   if (chapter <= 0) return "まだ読んでいません（ネタバレなし）";
   if (chapter >= MAX_CHAPTER) return "全部読了（すべてのネタバレ解除）";
-  if (chapter >= 25) return `第${chapter}章まで読了（終盤・タウメーバ漏洩）`;
-  if (chapter >= 9)
-    return `第${chapter}章まで読了（ロッキー登場以降の内容解除）`;
+  if (chapter >= 25) return `第${chapter}章まで読了（終盤の内容まで解除）`;
+  if (chapter >= 9) return `第${chapter}章まで読了（中盤の内容まで解除）`;
   return `第${chapter}章まで読了（序盤の内容まで解除）`;
 }
 

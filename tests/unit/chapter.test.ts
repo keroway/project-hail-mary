@@ -109,26 +109,28 @@ describe("statusLabel", () => {
     expect(statusLabel(MAX_CHAPTER)).toBe("全部読了（すべてのネタバレ解除）");
   });
 
-  it("25章以上MAX_CHAPTER未満は終盤・タウメーバ漏洩の文言", () => {
-    expect(statusLabel(25)).toBe("第25章まで読了（終盤・タウメーバ漏洩）");
-    expect(statusLabel(29)).toBe("第29章まで読了（終盤・タウメーバ漏洩）");
+  it("25章以上MAX_CHAPTER未満は終盤の文言", () => {
+    expect(statusLabel(25)).toBe("第25章まで読了（終盤の内容まで解除）");
     expect(statusLabel(MAX_CHAPTER - 1)).toBe(
-      `第${MAX_CHAPTER - 1}章まで読了（終盤・タウメーバ漏洩）`
+      `第${MAX_CHAPTER - 1}章まで読了（終盤の内容まで解除）`
     );
   });
 
-  it("9章以上25章未満はロッキー登場以降の文言", () => {
-    expect(statusLabel(9)).toBe("第9章まで読了（ロッキー登場以降の内容解除）");
-    expect(statusLabel(24)).toBe(
-      "第24章まで読了（ロッキー登場以降の内容解除）"
-    );
+  it("9章以上25章未満は中盤の文言", () => {
+    expect(statusLabel(9)).toBe("第9章まで読了（中盤の内容まで解除）");
+    expect(statusLabel(24)).toBe("第24章まで読了（中盤の内容まで解除）");
   });
 
-  it("1章以上9章未満は固有名詞を含まない序盤の文言", () => {
+  it("1章以上9章未満は序盤の文言", () => {
     expect(statusLabel(1)).toBe("第1章まで読了（序盤の内容まで解除）");
     expect(statusLabel(8)).toBe("第8章まで読了（序盤の内容まで解除）");
-    expect(statusLabel(1)).not.toContain("ロッキー");
-    expect(statusLabel(8)).not.toContain("ロッキー");
+  });
+
+  // スライダーのドラッグ中は未読の章の文言も表示されるため、全章で伏せる
+  it("どの章の戻り値にもネタバレ語を含まない", () => {
+    for (let chapter = 0; chapter <= MAX_CHAPTER; chapter++) {
+      expect(statusLabel(chapter)).not.toMatch(/ロッキー|タウメーバ/);
+    }
   });
 });
 
