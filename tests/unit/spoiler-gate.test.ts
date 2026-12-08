@@ -4,8 +4,8 @@ import { describe, expect, it } from "vitest";
 
 const PAGES_DIR = join(__dirname, "../../src/pages");
 
-// SpoilerGate の外側に「ロッキー」（第9章以降のネタバレの固有名詞）が
-// 露出していないことを .astro ソースから機械的に検知する（#225 の回帰防止）。
+// SpoilerGate の外側にネタバレの固有名詞が露出していないことを
+// .astro ソースから機械的に検知する（#225 の回帰防止）。
 //
 // index.astro / story.astro は、ページ全体の「⚠ ネタバレあり」表示や、
 // SpoilerGateとは別の章連動ロック機構（chapter.ts / data-encoded-title）を
@@ -34,15 +34,23 @@ function stripSpoilerGateBlocks(source: string): string {
   return source.replace(new RegExp(BLOCK, "g"), "");
 }
 
-describe("SpoilerGate外へのロッキー関連ネタバレ露出検知", () => {
-  it.each(TARGET_PAGES)(
-    "%s はSpoilerGateの外側に「ロッキー」を含まない",
-    (file) => {
-      const source = readFileSync(join(PAGES_DIR, file), "utf-8");
-      const outsideGate = stripSpoilerGateBlocks(source);
-      expect(outsideGate).not.toContain("ロッキー");
-    }
-  );
+// 固有名詞は本文・description と開始タグの属性の両方で検査する（#551）。
+const PROPER_NOUN_TERMS = [
+  "ロッキー",
+  "タウメーバ",
+  "エリディアン",
+  "キセノナイト",
+];
+
+describe("SpoilerGate外への固有名詞のネタバレ露出検知", () => {
+  it.each(
+    TARGET_PAGES.flatMap((file) =>
+      PROPER_NOUN_TERMS.map((term) => [file, term])
+    )
+  )("%s はSpoilerGateの外側に「%s」を含まない", (file, term) => {
+    const source = readFileSync(join(PAGES_DIR, file), "utf-8");
+    expect(stripSpoilerGateBlocks(source)).not.toContain(term);
+  });
 });
 
 // グレースが船に乗った経緯は終盤の真相なので、ゲート外に戻さない（#537 の回帰防止）。
@@ -79,7 +87,7 @@ describe("SpoilerGate外への異星の知性との出会いの露出検知", ()
 
 // SpoilerGate の hint/label はロック中も overlay に常時表示されるため、
 // 開始タグの属性値自体にネタバレ用語を書けない（#280 の回帰防止）。
-const SPOILER_TERMS = ["ロッキー", "タウメーバ", ...MISSION_TERMS];
+const SPOILER_TERMS = [...PROPER_NOUN_TERMS, ...MISSION_TERMS];
 
 function extractSpoilerGateOpenTags(source: string): string[] {
   return source.match(new RegExp(OPEN_TAG, "g")) ?? [];
