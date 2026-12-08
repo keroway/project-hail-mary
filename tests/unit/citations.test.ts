@@ -86,6 +86,22 @@ describe("parseCitationListTags", () => {
   });
 });
 
+describe("版を指定するURLとtitle・yearの一致", () => {
+  // Wikisource のように URL 末尾の "(1846)" で版を指定するものが対象（#550）。
+  const editions = citations.flatMap((c) => {
+    const match = c.url.match(/_\((\d{4})\)$/);
+    return match ? [{ ...c, edition: Number(match[1]) }] : [];
+  });
+
+  it.each(editions)(
+    "$id の title と year は URL の $edition 年版を指す",
+    ({ title, year, edition }) => {
+      expect(year).toBe(edition);
+      expect(title).toContain(String(edition));
+    }
+  );
+});
+
 describe("CitationList呼び出しとcitations.tsの対応関係", () => {
   const calls = extractCitationListCalls();
 
