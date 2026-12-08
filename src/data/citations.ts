@@ -38,12 +38,12 @@ export const citations: readonly Citation[] = [
     id: "newton-principia-archive",
     page: "physics",
     phaseId: "phase01",
-    title: "Philosophiae Naturalis Principia Mathematica (英訳版, 1729)",
+    title: "The Mathematical Principles of Natural Philosophy (英訳版, 1846)",
     authors: "Isaac Newton",
-    year: 1729,
+    year: 1846,
     url: "https://en.wikisource.org/wiki/The_Mathematical_Principles_of_Natural_Philosophy_(1846)",
     type: "textbook",
-    note: "万有引力を定式化した原典の英訳（Motte 訳）。中身は難解だが「本物」を一度眺めてほしい。",
+    note: "万有引力を定式化した原典『プリンキピア』（1687年）の英訳（Motte 訳、1846年のアメリカ版）。中身は難解だが「本物」を一度眺めてほしい。",
   },
 
   // === physics / phase02: 振り子で重力を測る ===
@@ -73,15 +73,26 @@ export const citations: readonly Citation[] = [
 
   // === physics / phase04: アストロファージ ===
   {
-    id: "nist-stefan-boltzmann",
+    id: "nist-speed-of-light",
     page: "physics",
     phaseId: "phase04",
-    title: "NIST: Stefan-Boltzmann constant (σ)",
+    title: "NIST: Speed of light in vacuum (c)",
     authors: "CODATA 2022",
     year: 2022,
-    url: "https://physics.nist.gov/cgi-bin/cuu/Value?sigma",
+    url: "https://physics.nist.gov/cgi-bin/cuu/Value?c",
     type: "official",
-    note: "太陽の放射エネルギーを計算するステファン=ボルツマン定数の公式値。",
+    note: "E=mc² の c（真空中の光速）の公式値。299,792,458 m/s ちょうどと定義されていて、「約3×10⁸ m/s」はこれを丸めた値。",
+  },
+  {
+    id: "nist-planck-constant",
+    page: "physics",
+    phaseId: "phase04",
+    title: "NIST: Planck constant (h)",
+    authors: "CODATA 2022",
+    year: 2022,
+    url: "https://physics.nist.gov/cgi-bin/cuu/Value?h",
+    type: "official",
+    note: "光子1個のエネルギーは「h × 周波数」で決まる。その h（プランク定数）の公式値。",
   },
 
   // === physics / phase07: 光の圧力とソーラーセイル ===
@@ -141,7 +152,7 @@ export const citations: readonly Citation[] = [
     authors: "NIST",
     url: "https://webbook.nist.gov/chemistry/",
     type: "database",
-    note: "CO₂・O₂・N₂など各気体の物性データを調べられる。宇宙船の気体管理に出てくる数値の出典。",
+    note: "CO₂・O₂・N₂・NH₃ などの臨界温度といった物性値を調べられる。船内の気圧・温度（推定値）の出典ではない。",
   },
 
   // === biology / bio01: アストロファージの細胞生物学 ===
