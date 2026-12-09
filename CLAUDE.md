@@ -61,6 +61,7 @@ tests/
     ├── base-layout-fouc-sync.test.ts # BaseLayout.astro の FOUC防止インラインスクリプトとDEFAULT_UI_PREFSのキー集合一致を検証
     ├── chapter.test.ts
     ├── citations.test.ts
+    ├── diagram-centrifuge-text-fit.test.ts # ScienceDiagram の回転式人工重力の図の文字が「大きめ」でも viewBox の幅に収まることを検証
     ├── diagram-dashed-stroke.test.ts # ScienceDiagram の破線クラスに stroke 色指定があることを検証
     ├── diagram-dimension-arrow.test.ts # ScienceDiagram の両端矢印マーカーが始点側反転・先端が線方向であることを検証
     ├── diagram-pendulum-arc.test.ts # ScienceDiagram の振り子の破線・おもりが支点中心の同一円弧上にあることを検証
