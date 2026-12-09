@@ -194,6 +194,45 @@ test("表示設定パネルの項目名が特大で標準より大きくなる(#
   }
 });
 
+// #556: トップの教科カード・使い方ガイド・リンク下の説明とストーリー順末尾の案内も追従すること
+test.describe("文字サイズ設定がトップとストーリー順の説明文にも反映される(#556)", () => {
+  const targets = [
+    { path: "/", selector: ".subject-card-title" },
+    { path: "/", selector: ".subject-card-desc" },
+    { path: "/", selector: ".og-body strong" },
+    { path: "/", selector: ".og-body span" },
+    { path: "/", selector: 'a.btn[href="/story"] + p' },
+    { path: "/", selector: 'a.btn[href="/notes"] + p' },
+    { path: "/story", selector: ".story-end-note" },
+  ];
+  for (const { path, selector } of targets) {
+    test(`${path} ${selector}: 特大で標準の1.24倍になる`, async ({ page }) => {
+      await page.goto(path);
+      const el = page.locator(selector).first();
+      const readSize = () =>
+        el.evaluate((e) => parseFloat(getComputedStyle(e).fontSize));
+
+      const base = await readSize();
+
+      await page.evaluate(
+        (key) =>
+          window.localStorage.setItem(
+            key,
+            JSON.stringify({ fontScale: "xlarge" })
+          ),
+        STORAGE_KEY
+      );
+      await page.reload();
+      await expect(page.locator("html")).toHaveAttribute(
+        "data-font-scale",
+        "xlarge"
+      );
+
+      expect(await readSize()).toBeCloseTo(base * 1.24, 1);
+    });
+  }
+});
+
 // #526: トップの読了章設定とストーリー順のタイムラインも文字サイズ設定に追従すること
 test.describe("文字サイズ設定がトップの読了章設定・ストーリー順にも反映される(#526)", () => {
   const targets = [
