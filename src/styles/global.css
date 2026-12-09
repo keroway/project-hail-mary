@@ -1083,14 +1083,14 @@ html[data-contrast='high'] .link-desc {
 }
 .subject-card-title {
   font-family: 'Shippori Mincho', serif;
-  font-size: 17px;
+  font-size: calc(17px * var(--font-scale));
   font-weight: 600;
   color: var(--white-star);
   line-height: 1.4;
   margin: 0;
 }
 .subject-card-desc {
-  font-size: 12px;
+  font-size: calc(12px * var(--font-scale));
   color: var(--dim-star);
   line-height: 1.7;
 }
