@@ -87,6 +87,7 @@ project-hail-mary/
 │       ├── base-layout-fouc-sync.test.ts # BaseLayout.astro の FOUC防止インラインスクリプトとDEFAULT_UI_PREFSのキー集合一致を検証
 │       ├── chapter.test.ts
 │       ├── citations.test.ts
+│       ├── diagram-centrifuge-text-fit.test.ts
 │       ├── diagram-dashed-stroke.test.ts
 │       ├── diagram-dimension-arrow.test.ts
 │       ├── diagram-pendulum-arc.test.ts
