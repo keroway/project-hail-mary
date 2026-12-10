@@ -1,8 +1,10 @@
 import { experimental_AstroContainer as AstroContainer } from "astro/container";
 import { beforeAll, describe, expect, it } from "vitest";
 import { citations } from "../../src/data/citations";
+import NotFound from "../../src/pages/404.astro";
 import Biology from "../../src/pages/biology.astro";
 import Chemistry from "../../src/pages/chemistry.astro";
+import Index from "../../src/pages/index.astro";
 import MathPage from "../../src/pages/math.astro";
 import Notes from "../../src/pages/notes.astro";
 import Physics from "../../src/pages/physics.astro";
@@ -13,6 +15,8 @@ import FalseConditional from "./fixtures/FalseConditional.astro";
 // 生成した HTML で遷移先アンカーと出典一覧を検証する（#506）。
 
 const PAGES = {
+  "404": NotFound,
+  index: Index,
   biology: Biology,
   chemistry: Chemistry,
   math: MathPage,
@@ -62,6 +66,35 @@ function citationKeysOf(html: string): Set<string> {
   return keys;
 }
 
+// 解放前に読める部分。<template> の中身と data-encoded-* 属性だけを除く。
+function lockedHtmlOf(html: string): string {
+  let depth = 0;
+  let start = 0;
+  let out = "";
+  for (const match of html.matchAll(TOKEN)) {
+    const [raw, , name] = match;
+    if (raw.startsWith("</template")) {
+      depth--;
+      if (depth === 0) start = match.index;
+    } else if (name === "template") {
+      if (depth === 0) out += html.slice(start, match.index + raw.length);
+      depth++;
+    }
+  }
+  out += html.slice(start);
+  // 本文の同じ文字列は残すため、開始タグの中だけを置換する。
+  return out.replace(TOKEN, (token, _rawTag, name) =>
+    name ? token.replace(/\sdata-encoded(?:-[\w-]+)?="[^"]*"/g, "") : token
+  );
+}
+
+const PROPER_NOUN_TERMS = [
+  "ロッキー",
+  "タウメーバ",
+  "エリディアン",
+  "キセノナイト",
+];
+
 const rendered = new Map<string, string>();
 let fixture = "";
 
@@ -101,6 +134,34 @@ describe("生成 HTML の出典一覧", () => {
       return !citationKeysOf(rendered.get(page) ?? "").has(key);
     });
     expect(orphans).toEqual([]);
+  });
+});
+
+// ソース検査（spoiler-gate.test.ts）は教科ページだけなので、共通レイアウトや
+// コンポーネントを含む描画結果を全ページ分検査する（#562）。
+describe("生成 HTML の固有名詞のネタバレ露出", () => {
+  it.each(Object.keys(PAGES))(
+    "%s は解放前に読める本文・属性値に固有名詞を含まない",
+    (page) => {
+      const html = lockedHtmlOf(rendered.get(page) ?? "");
+      expect(html).toContain("</html>");
+      expect(PROPER_NOUN_TERMS.filter((term) => html.includes(term))).toEqual(
+        []
+      );
+    }
+  );
+
+  it("template の中身と data-encoded-* 属性だけを除く", () => {
+    const html =
+      '<p title="a" data-encoded-title="b">c</p><template><template>d</template>e</template><p>f</p>';
+    expect(lockedHtmlOf(html)).toBe(
+      '<p title="a">c</p><template></template><p>f</p>'
+    );
+  });
+
+  it("本文にある data-encoded-* と同じ形の文字列は残す", () => {
+    const html = '<span> data-encoded-title="a"</span>';
+    expect(lockedHtmlOf(html)).toBe(html);
   });
 });
 
