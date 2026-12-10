@@ -82,7 +82,10 @@ function lockedHtmlOf(html: string): string {
     }
   }
   out += html.slice(start);
-  return out.replace(/\sdata-encoded(?:-[\w-]+)?="[^"]*"/g, "");
+  // 本文の同じ文字列は残すため、開始タグの中だけを置換する。
+  return out.replace(TOKEN, (token, _rawTag, name) =>
+    name ? token.replace(/\sdata-encoded(?:-[\w-]+)?="[^"]*"/g, "") : token
+  );
 }
 
 const PROPER_NOUN_TERMS = [
@@ -154,6 +157,11 @@ describe("生成 HTML の固有名詞のネタバレ露出", () => {
     expect(lockedHtmlOf(html)).toBe(
       '<p title="a">c</p><template></template><p>f</p>'
     );
+  });
+
+  it("本文にある data-encoded-* と同じ形の文字列は残す", () => {
+    const html = '<span> data-encoded-title="a"</span>';
+    expect(lockedHtmlOf(html)).toBe(html);
   });
 });
 
