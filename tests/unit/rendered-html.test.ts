@@ -137,6 +137,24 @@ describe("生成 HTML の出典一覧", () => {
   });
 });
 
+// alt の有無は axe が見るが、内容が画像と合っているかは見ないため固定する（#564）。
+describe("生成 HTML の hero 画像の代替テキスト", () => {
+  it.each([
+    ["math", "ma04-growth", "X 線などで観測した太陽の合成画像"],
+    ["math", "ma03-orbits", "太陽と 8 つの惑星の大きさを並べた図"],
+    ["chemistry", "ch03-air", "打ち上がるロケット"],
+    ["biology", "bi02-brain", "らせん状に並ぶ青と紫の板の抽象画像"],
+    ["physics", "ph05-waves", "DJ 機材を操作する手"],
+  ])("%s の %s は画像の内容を説明する", (page, file, alt) => {
+    const alts = [...htmlTags(rendered.get(page) ?? "")]
+      .filter(
+        ({ name, attrs }) => name === "img" && attrs.get("src")?.includes(file)
+      )
+      .map(({ attrs }) => attrs.get("alt"));
+    expect(alts).toEqual([alt]);
+  });
+});
+
 // ソース検査（spoiler-gate.test.ts）は教科ページだけなので、共通レイアウトや
 // コンポーネントを含む描画結果を全ページ分検査する（#562）。
 describe("生成 HTML の固有名詞のネタバレ露出", () => {
