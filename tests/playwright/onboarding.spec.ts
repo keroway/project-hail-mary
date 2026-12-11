@@ -29,6 +29,34 @@ test.describe("初回訪問オンボーディング", () => {
     ).toBeVisible();
   });
 
+  test("章の値と一致するプリセットだけが aria-pressed=true になる(#569)", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    await expect(page.locator("#chapter-dialog")).toBeVisible();
+
+    const presets = page.locator("#chapter-dialog .cs-preset");
+    const values = await presets.evaluateAll((buttons) =>
+      buttons.map((button) => button.getAttribute("data-chapter") ?? "")
+    );
+    expect(values).toHaveLength(5);
+
+    const number = page.locator("#chapter-number");
+    const pressedStates = () =>
+      presets.evaluateAll((buttons) =>
+        buttons.map((button) => button.getAttribute("aria-pressed"))
+      );
+
+    // 5 はどのプリセットとも一致しないため、全ボタンが false になる
+    for (const chapter of [...values, "5"]) {
+      await number.fill(chapter);
+      await number.dispatchEvent("change");
+      await expect
+        .poll(pressedStates)
+        .toEqual(values.map((value) => String(value === chapter)));
+    }
+  });
+
   test("sessionStorageへのアクセスが失敗しても例外を投げず、ダイアログは自動的に開く(#260)", async ({
     page,
   }) => {

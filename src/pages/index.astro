@@ -68,11 +68,11 @@ import { MAX_CHAPTER } from "../scripts/chapter";
       </div>
 
       <div class="cs-presets">
-        <button class="cs-preset" data-chapter="0" type="button">まだ読んでいない</button>
-        <button class="cs-preset" data-chapter="8" type="button">第8章まで</button>
-        <button class="cs-preset" data-chapter="9" type="button">第9章まで<span class="cs-preset-note">中盤の転機</span></button>
-        <button class="cs-preset" data-chapter="25" type="button">第25章まで<span class="cs-preset-note">終盤突入</span></button>
-        <button class="cs-preset" data-chapter={MAX_CHAPTER} type="button">全部読んだ</button>
+        <button class="cs-preset" data-chapter="0" type="button" aria-pressed="false">まだ読んでいない</button>
+        <button class="cs-preset" data-chapter="8" type="button" aria-pressed="false">第8章まで</button>
+        <button class="cs-preset" data-chapter="9" type="button" aria-pressed="false">第9章まで<span class="cs-preset-note">中盤の転機</span></button>
+        <button class="cs-preset" data-chapter="25" type="button" aria-pressed="false">第25章まで<span class="cs-preset-note">終盤突入</span></button>
+        <button class="cs-preset" data-chapter={MAX_CHAPTER} type="button" aria-pressed="false">全部読んだ</button>
       </div>
 
       <div class="cs-custom">
@@ -656,7 +656,7 @@ import { MAX_CHAPTER } from "../scripts/chapter";
     document.querySelectorAll<HTMLElement>('.cs-preset').forEach((btn) => {
       const val = parseInt(btn.dataset.chapter ?? '0', 10);
       btn.classList.toggle('is-active', val === chapter);
-    });
+      btn.setAttribute('aria-pressed', String(val === chapter));    });
     // ナビのチップ更新は chapterChanged → BaseLayout(updateNavIndicator) に一元化
   }
 
