@@ -570,6 +570,56 @@ test.describe("表示設定パネル: 開閉・トグル操作・localStorage �
     });
   });
 
+  test("トップへの初回遷移でページ用スクリプトの取得中も表示設定が維持される(#568)", async ({
+    page,
+  }) => {
+    await page.addInitScript(
+      ([key, value]) => window.localStorage.setItem(key, value),
+      [
+        STORAGE_KEY,
+        JSON.stringify({
+          fontScale: "xlarge",
+          diagramScale: "large",
+          contrast: "high",
+          motion: "reduced",
+          motionSource: "explicit",
+        }),
+      ]
+    );
+    let release = () => {};
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const indexScript =
+      "**/_astro/index.astro_astro_type_script_index_0_lang*.js";
+    await page.route(indexScript, async (route) => {
+      await gate;
+      await route.continue();
+    });
+    await page.goto("/physics");
+
+    const scriptRequest = page.waitForRequest(indexScript);
+    await page.locator('[data-nav-link][href="/"]').click();
+    await scriptRequest;
+    // 文書の差し替えは終わり、astro:page-load はスクリプト取得待ちで未発火の状態
+    await expect(page.locator("body")).toHaveAttribute(
+      "data-current-path",
+      "/"
+    );
+
+    const attributes = await page.evaluate(() => ({
+      ...document.documentElement.dataset,
+    }));
+    release();
+
+    expect(attributes).toMatchObject({
+      fontScale: "xlarge",
+      diagramScale: "large",
+      contrast: "high",
+      motion: "reduced",
+    });
+  });
+
   test("ページ遷移後もパネルの構造とツールバーが保持される（transition:persist）", async ({
     page,
   }) => {

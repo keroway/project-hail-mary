@@ -788,6 +788,9 @@ const pageTransition = {
   updateActiveNav();
   initScrollReveal();
   initScrollMascot();
+  // 遷移の差し替えで html の属性は遷移先の値になる。page-load はページ用スクリプトの
+  // 取得完了を待つため、差し替え直後にも表示設定を付け直す(#568)
+  document.addEventListener('astro:after-swap', () => applyUiPrefs());
   document.addEventListener('astro:page-load', () => {
     document.querySelector('.site-nav')?.removeAttribute('data-nav-loading');
     document.querySelectorAll('.site-nav .is-pressed').forEach((el) => el.classList.remove('is-pressed'));
