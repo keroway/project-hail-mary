@@ -44,6 +44,7 @@ jobs:
               - 'pnpm-lock.yaml'
               - 'pnpm-workspace.yaml'
               - 'tsconfig.json'
+              - 'wrangler.jsonc'
               - 'biome.json'
               - 'biome.jsonc'
               - 'playwright.config.*'
