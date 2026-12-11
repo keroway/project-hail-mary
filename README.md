@@ -4,7 +4,7 @@
 [![CI](https://github.com/keroway/project-hail-mary/actions/workflows/ci.yml/badge.svg)](https://github.com/keroway/project-hail-mary/actions/workflows/ci.yml)
 [![Astro](https://img.shields.io/badge/Astro-7-BC52EE?logo=astro&logoColor=white)](https://astro.build/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
-[![Cloudflare Pages](https://img.shields.io/badge/Cloudflare%20Pages-F38020?logo=cloudflare&logoColor=white)](https://pages.cloudflare.com/)
+[![Cloudflare Workers](https://img.shields.io/badge/Cloudflare%20Workers-F38020?logo=cloudflare&logoColor=white)](https://workers.cloudflare.com/)
 [![Node.js](https://img.shields.io/badge/Node.js-%E2%89%A526-339933?logo=nodedotjs&logoColor=white)](https://nodejs.org/)
 [![License](https://img.shields.io/badge/license-All%20Rights%20Reserved-lightgrey)](#ライセンス)
 
@@ -19,7 +19,7 @@
 - `Astro 7` — 静的サイトジェネレーター（`dist/` へ静的出力）
 - `TypeScript` — `astro check` による型チェック
 - `@astrojs/sitemap` — ビルド時に `sitemap-index.xml` を生成
-- `Cloudflare Pages` — 静的配信（GitHub Actions から `wrangler` で direct upload）
+- `Cloudflare Workers Static Assets` — 静的配信（GitHub Actions から `wrangler deploy`）
 - `Node.js` `>=26`
 
 ## ディレクトリ構成
@@ -38,7 +38,7 @@ project-hail-mary/
 │       └── workflow-lint.yml       # GitHub Actions ワークフローの lint
 ├── AGENTS.md                        # Codex 等エージェント向け（CLAUDE.md のシンボリックリンク）
 ├── docs/
-│   ├── cloudflare-pages-setup.md          # Cloudflare Pages 初回セットアップ手順
+│   ├── cloudflare-workers-setup.md        # Cloudflare Workers のデプロイ手順
 │   └── reusable-workflow-sha-pinning.md   # 再利用ワークフローのSHA固定運用
 ├── public/
 │   └── _headers                    # Cloudflare セキュリティヘッダー
@@ -129,7 +129,7 @@ pnpm run dev
 2. **Typecheck** — `pnpm run check`（`astro check` による型チェック。`tsconfig.json` の `include` に従い `src/` と `tests/` の両方が対象）
 3. **Build** — `pnpm run build`
 4. **E2E Smoke Tests** — `pnpm run test:e2e`（Playwright、全ページ smoke + axe-core によるアクセシビリティ検査）
-5. **Preview Deploy** — `cloudflare/wrangler-action@v3` による Cloudflare Pages へのプレビューデプロイ（プレビュー URL を PR にコメント。必須チェックではない）
+5. **Preview Deploy** — `cloudflare/wrangler-action@v3` による Cloudflare Workers へのプレビューバージョンのアップロード（プレビュー URL を PR にコメント。必須チェックではない）
 
 Lint・Typecheck・Build・E2E Smoke Tests がブランチ保護の必須チェックです。
 
@@ -138,12 +138,12 @@ Lint・Typecheck・Build・E2E Smoke Tests がブランチ保護の必須チェ�
 `main` ブランチへ push すると GitHub Actions (`.github/workflows/deploy.yml`) が自動実行されます。
 
 1. `pnpm install --frozen-lockfile` → `pnpm run build` でビルド
-2. `cloudflare/wrangler-action@v3` が `dist/` を Cloudflare Pages に direct upload
+2. `cloudflare/wrangler-action@v3` が `wrangler deploy` で `dist/` を Cloudflare Workers にデプロイ
 
-Cloudflare Pages 側のビルド設定は不要です（ビルドは Actions 側で行います）。  
+Cloudflare 側のビルド設定は不要です（ビルドは Actions 側で行います）。  
 必要な GitHub Secrets: `CLOUDFLARE_API_TOKEN` / `CLOUDFLARE_ACCOUNT_ID`（設定済み）。
 
-初回プロジェクト作成手順は [docs/cloudflare-pages-setup.md](docs/cloudflare-pages-setup.md) を参照してください。
+セットアップと切り戻しの手順は [docs/cloudflare-workers-setup.md](docs/cloudflare-workers-setup.md) を参照してください。
 
 ## 依存更新
 

@@ -5,12 +5,12 @@
 小説「プロジェクトへイルメアリー」の科学入門ガイドサイト。
 中学2年生の長男が映画鑑賞前に科学的記述を理解するための補助資料。
 
-- **ホスティング**: Cloudflare Pages（静的サイト）
+- **ホスティング**: Cloudflare Workers Static Assets（静的サイト）
 - **フレームワーク**: Astro 7（静的出力）
 - **ビルド出力**: `dist/`
 - **本番URL**: <https://hailmary.keroway.com>
-- **本番ブランチ**: `main`（PR マージ → GitHub Actions → Cloudflare Pages 自動デプロイ）
-- **デプロイ方式**: GitHub Actions（`.github/workflows/deploy.yml`）で `wrangler pages deploy` を実行
+- **本番ブランチ**: `main`（PR マージ → GitHub Actions → Cloudflare Workers 自動デプロイ）
+- **デプロイ方式**: GitHub Actions（`.github/workflows/deploy.yml`）で `wrangler deploy` を実行（設定は `wrangler.jsonc`）
 - **リポジトリ公開設定**: public（Secret scanning / push protection / CodeQL を無料利用するため）
 
 ## リポジトリ構成
@@ -84,7 +84,7 @@ public/
 └── _headers                   # Cloudflare セキュリティヘッダー（変更不要）
 .github/workflows/
 ├── ci.yml                     # PR で型チェック・ビルド・e2e・プレビューデプロイ（必須チェック）
-├── deploy.yml                 # main push（PR マージ）→ Cloudflare Pages デプロイ
+├── deploy.yml                 # main push（PR マージ）→ Cloudflare Workers デプロイ
 ├── gitleaks.yml                # secret scan
 ├── osv-scan.yml                # 依存関係の脆弱性スキャン
 └── workflow-lint.yml           # GitHub Actions ワークフローの lint
@@ -96,7 +96,7 @@ public/
 
 各 `src/pages/*.astro` を編集し、ブランチを切って PR を作成する。`main` はブランチ保護
 ルールセットで保護されており、**直接プッシュは不可**。CI（型チェック・ビルド）通過後に
-マージすると Cloudflare Pages が自動ビルド・デプロイする。
+マージすると GitHub Actions がビルドして Cloudflare Workers へデプロイする。
 
 ```bash
 git switch -c update/<変更内容>
@@ -141,7 +141,7 @@ pnpm run test:e2e # Playwright e2e smoke テスト（全7ページ、chromium �
 
 ## 注意事項
 
-- `public/_headers` は Cloudflare Pages のセキュリティヘッダー設定。変更不要。
+- `public/_headers` は Cloudflare Workers Static Assets のセキュリティヘッダー設定。変更不要。
 - `main` はブランチ保護ルールセット（`main protection`）で保護。**PR 経由 + 必須 CI 通過が必須**、
   force-push / ブランチ削除は禁止、直接プッシュは不可。
   - レビュー承認数は 0。owner を含む bypass は設定せず、owner は CI 通過後に通常の PR マージを行う。

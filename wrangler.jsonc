@@ -1,11 +1,12 @@
-// Cloudflare Workers Static Assets への移行用 (#482)。
-// 本番ドメインはまだ Pages が配信している。routes は切替時に追加する。
+// Cloudflare Workers Static Assets の設定。手順は docs/cloudflare-workers-setup.md。
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
   "name": "project-hail-mary",
   "compatibility_date": "2026-11-01",
-  "workers_dev": true,
+  // 本番はカスタムドメインだけで公開する。PR プレビューは preview_urls を使う。
+  "workers_dev": false,
   "preview_urls": true,
+  "routes": [{ "pattern": "hailmary.keroway.com", "custom_domain": true }],
   "assets": {
     "directory": "./dist",
     // Pages は dist/404.html を自動で使うが、Workers では明示が必要
