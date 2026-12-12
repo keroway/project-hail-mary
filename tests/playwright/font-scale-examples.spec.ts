@@ -278,6 +278,52 @@ test.describe("文字サイズ設定が小見出し・章見出し・レベル�
   }
 });
 
+// #578: 共通ナビ(ホーム・教科リンク・読了章表示)と本文スキップリンクも追従すること
+test.describe("文字サイズ設定が共通ナビとスキップリンクにも反映される(#578)", () => {
+  // 幅600px以下はナビに別指定があるため、両方の幅で確かめる
+  for (const width of [1280, 375]) {
+    test(`幅${width}px: 特大で標準の1.24倍になる`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto("/physics");
+      const elements = page.locator(
+        ".skip-link, .nav-home, .nav-link, .nav-status-label, .nav-chapter"
+      );
+      // スキップリンク・ホーム・教科リンク6件・読了章の見出しと表示
+      await expect(elements).toHaveCount(10);
+      const readSizes = () =>
+        elements.evaluateAll((els) =>
+          els.map((e) => parseFloat(getComputedStyle(e).fontSize))
+        );
+
+      const base = await readSizes();
+
+      await page.evaluate(
+        (key) =>
+          window.localStorage.setItem(
+            key,
+            JSON.stringify({ fontScale: "xlarge" })
+          ),
+        STORAGE_KEY
+      );
+      await page.reload();
+      await expect(page.locator("html")).toHaveAttribute(
+        "data-font-scale",
+        "xlarge"
+      );
+
+      const scaled = await readSizes();
+      for (const [i, size] of scaled.entries()) {
+        expect(size).toBeCloseTo(base[i] * 1.24, 1);
+      }
+
+      // 拡大しても教科リンクが画面の外へはみ出さないこと
+      for (const link of await page.locator(".nav-link").all()) {
+        await expect(link).toBeInViewport({ ratio: 1 });
+      }
+    });
+  }
+});
+
 // #526: トップの読了章設定とストーリー順のタイムラインも文字サイズ設定に追従すること
 test.describe("文字サイズ設定がトップの読了章設定・ストーリー順にも反映される(#526)", () => {
   const targets = [

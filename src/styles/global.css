@@ -84,7 +84,7 @@ html[data-contrast='high'] body {
   color: var(--void);
   text-decoration: none;
   font-family: 'Space Mono', monospace;
-  font-size: 11px;
+  font-size: calc(11px * var(--font-scale));
   letter-spacing: 0.08em;
   transform: translateY(-140%);
   transition: transform var(--transition-base);
@@ -185,7 +185,7 @@ body::before {
 
 .nav-home {
   font-family: 'Space Mono', monospace;
-  font-size: 11px;
+  font-size: calc(11px * var(--font-scale));
   letter-spacing: 0.2em;
   color: var(--aurora);
   text-decoration: none;
@@ -218,7 +218,7 @@ body::before {
 
 .nav-link {
   font-family: 'Space Mono', monospace;
-  font-size: 10px;
+  font-size: calc(10px * var(--font-scale));
   letter-spacing: 0.15em;
   color: var(--dim-star);
   text-decoration: none;
@@ -276,7 +276,7 @@ body::before {
 
 .nav-status-label {
   font-family: 'Space Mono', monospace;
-  font-size: 9px;
+  font-size: calc(9px * var(--font-scale));
   letter-spacing: 0.18em;
   color: rgba(232, 244, 253, 0.5);
   text-transform: uppercase;
@@ -284,7 +284,7 @@ body::before {
 
 .nav-chapter {
   font-family: 'Space Mono', monospace;
-  font-size: 11px;
+  font-size: calc(11px * var(--font-scale));
   letter-spacing: 0.08em;
   color: var(--white-star);
   padding: 4px 10px;
@@ -1281,7 +1281,7 @@ html:not([data-motion='reduced']) .scroll-mascot.is-active {
     padding: 8px 12px;
     width: 100%;
     text-align: center;
-    font-size: 10px;
+    font-size: calc(10px * var(--font-scale));
   }
   .nav-links {
     width: 100%;
@@ -1293,7 +1293,7 @@ html:not([data-motion='reduced']) .scroll-mascot.is-active {
   }
   .nav-link {
     padding: 6px 10px;
-    font-size: 10px;
+    font-size: calc(10px * var(--font-scale));
   }
   /* Disable hover transforms on touch — rely on active class */
   .nav-link:hover {
