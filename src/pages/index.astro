@@ -261,7 +261,7 @@ import { MAX_CHAPTER } from "../scripts/chapter";
 
   .cc-text {
     font-family: 'Shippori Mincho', serif;
-    font-size: 15px;
+    font-size: calc(15px * var(--font-scale));
     color: var(--aurora);
     font-weight: 600;
     white-space: nowrap;
@@ -421,7 +421,7 @@ import { MAX_CHAPTER } from "../scripts/chapter";
 
   .cd-title {
     font-family: 'Shippori Mincho', serif;
-    font-size: 20px;
+    font-size: calc(20px * var(--font-scale));
     font-weight: 600;
     color: var(--white-star);
     margin-bottom: 6px;
@@ -601,7 +601,7 @@ import { MAX_CHAPTER } from "../scripts/chapter";
     background: rgba(255,255,255,0.03);
     border: 1px solid rgba(255,255,255,0.06);
     font-family: 'Space Mono', monospace;
-    font-size: 11px;
+    font-size: calc(11px * var(--font-scale));
     letter-spacing: 0.1em;
     color: var(--aurora);
     transition: all var(--transition-base);
