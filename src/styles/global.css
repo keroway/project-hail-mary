@@ -48,6 +48,11 @@ html[data-diagram-scale='large'] {
   --diagram-font-scale: 1.28;
 }
 
+/* 薄い色の文字 (color / fill) はこのトークン経由でまとめて明るくする (#573) */
+html[data-contrast='high'] {
+  --dim-star: #c5d8ea;
+}
+
 /* ===== Reset ===== */
 *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
 
