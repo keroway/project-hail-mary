@@ -233,6 +233,51 @@ test.describe("文字サイズ設定がトップとストーリー順の説明�
   }
 });
 
+// #572: 本文内の小見出し・レベル表示・章見出し・読了章の表示も追従すること
+test.describe("文字サイズ設定が小見出し・章見出し・レベル表示にも反映される(#572)", () => {
+  const targets = [
+    { path: "/physics", selector: "h3.block-label" },
+    { path: "/physics", selector: ".level-badge" },
+    { path: "/physics", selector: ".question-box .q-label" },
+    { path: "/physics", selector: ".spoiler-warn" },
+    { path: "/story", selector: ".act-title" },
+    { path: "/story", selector: ".act-num" },
+    { path: "/story", selector: ".act-range" },
+    { path: "/", selector: ".cc-text" },
+    { path: "/", selector: ".cd-title" },
+    { path: "/", selector: ".cs-status" },
+  ];
+  for (const { path, selector } of targets) {
+    test(`${path} ${selector}: 特大で標準の1.24倍になる`, async ({ page }) => {
+      await page.addInitScript(() =>
+        window.localStorage.setItem("hailmary-chapter", "30")
+      );
+      await page.goto(path);
+      const el = page.locator(selector).first();
+      const readSize = () =>
+        el.evaluate((e) => parseFloat(getComputedStyle(e).fontSize));
+
+      const base = await readSize();
+
+      await page.evaluate(
+        (key) =>
+          window.localStorage.setItem(
+            key,
+            JSON.stringify({ fontScale: "xlarge" })
+          ),
+        STORAGE_KEY
+      );
+      await page.reload();
+      await expect(page.locator("html")).toHaveAttribute(
+        "data-font-scale",
+        "xlarge"
+      );
+
+      expect(await readSize()).toBeCloseTo(base * 1.24, 1);
+    });
+  }
+});
+
 // #526: トップの読了章設定とストーリー順のタイムラインも文字サイズ設定に追従すること
 test.describe("文字サイズ設定がトップの読了章設定・ストーリー順にも反映される(#526)", () => {
   const targets = [

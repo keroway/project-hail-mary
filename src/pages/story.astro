@@ -292,7 +292,7 @@ const enc = (s: string) => Buffer.from(s, "utf-8").toString("base64");
 
   .act-num {
     font-family: 'Space Mono', monospace;
-    font-size: 10px;
+    font-size: calc(10px * var(--font-scale));
     letter-spacing: 0.25em;
     color: var(--aurora);
     background: rgba(0, 212, 170, 0.08);
@@ -303,7 +303,7 @@ const enc = (s: string) => Buffer.from(s, "utf-8").toString("base64");
 
   .act-title {
     font-family: 'Shippori Mincho', serif;
-    font-size: 16px;
+    font-size: calc(16px * var(--font-scale));
     font-weight: 600;
     color: var(--white-star);
     margin: 0;
@@ -311,7 +311,7 @@ const enc = (s: string) => Buffer.from(s, "utf-8").toString("base64");
 
   .act-range {
     font-family: 'Space Mono', monospace;
-    font-size: 10px;
+    font-size: calc(10px * var(--font-scale));
     letter-spacing: 0.1em;
     color: var(--dim-star);
     margin-left: auto;
