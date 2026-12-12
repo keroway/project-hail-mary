@@ -26,14 +26,17 @@ const PAGES = {
 };
 
 const TOKEN =
-  /<!--[\s\S]*?-->|<(script|style)\b[\s\S]*?<\/\1\s*>|<\/template\s*>|<([A-Za-z][\w:-]*)((?:"[^"]*"|'[^']*'|[^"'>])*)>/g;
+  /<!--[\s\S]*?-->|<(script|style)\b[\s\S]*?<\/\1\s*>|<\/(?:template|div)\s*>|<([A-Za-z][\w:-]*)((?:"[^"]*"|'[^']*'|[^"'>])*)>/g;
 
 // 生成 HTML の開始タグを列挙する。SpoilerGate の中身は <template> に入るので、
 // inTemplate は「解放前の文書ツリーに現れない」ことを表す。
+// citationKey は、そのタグを囲む出典一覧のキー。
 function* htmlTags(html: string) {
   let templates = 0;
+  const divKeys: (string | undefined)[] = [];
   for (const [raw, , name, rest] of html.matchAll(TOKEN)) {
     if (raw.startsWith("</template")) templates--;
+    if (raw.startsWith("</div")) divKeys.pop();
     if (!name) continue;
     const attrs = new Map<string, string>();
     for (const [, key, value] of rest.matchAll(
@@ -41,7 +44,9 @@ function* htmlTags(html: string) {
     )) {
       attrs.set(key, value ?? "");
     }
-    yield { name, attrs, inTemplate: templates > 0 };
+    if (name === "div") divKeys.push(attrs.get("data-citation-key"));
+    const citationKey = divKeys.find(Boolean);
+    yield { name, attrs, inTemplate: templates > 0, citationKey };
     if (name === "template") templates++;
   }
 }
@@ -64,6 +69,21 @@ function citationKeysOf(html: string): Set<string> {
     if (key) keys.add(key);
   }
   return keys;
+}
+
+// citations.ts の URL のうち、対応する節の出典一覧にリンクがないもの。
+function missingCitationLinks(htmlOf: (page: string) => string): string[] {
+  return citations.flatMap((c) => {
+    const key = `${c.page}:${c.phaseId}`;
+    const linked = [...htmlTags(htmlOf(c.page))].some(
+      ({ name, attrs, citationKey }) =>
+        name === "a" &&
+        citationKey === key &&
+        // Astro は属性値の & を &#38; にエスケープする。
+        attrs.get("href")?.replaceAll("&#38;", "&") === c.url
+    );
+    return linked ? [] : [`${key} ${c.url}`];
+  });
 }
 
 // 解放前に読める部分。<template> の中身と data-encoded-* 属性だけを除く。
@@ -127,13 +147,24 @@ describe("生成 HTML のストーリー順リンク", () => {
 });
 
 describe("生成 HTML の出典一覧", () => {
-  it("citations.ts の全キーが対応ページに描画される", () => {
-    const keys = new Set(citations.map((c) => `${c.page}:${c.phaseId}`));
-    const orphans = [...keys].filter((key) => {
-      const [page] = key.split(":");
-      return !citationKeysOf(rendered.get(page) ?? "").has(key);
-    });
-    expect(orphans).toEqual([]);
+  it("citations.ts の全 URL が対応する節の一覧にリンクとして描画される", () => {
+    expect(missingCitationLinks((page) => rendered.get(page) ?? "")).toEqual(
+      []
+    );
+  });
+
+  it("一覧の目印が残っていても、リンクが1件欠ければ検出する", () => {
+    const target = citations.find((c) => c.id === "newton-principia-archive");
+    const physics = rendered.get("physics") ?? "";
+    const broken = physics.replace(/<a\b[^>]*>[\s\S]*?<\/a>/g, (link) =>
+      link.includes(`href="${target?.url}"`) ? "" : link
+    );
+    expect(citationKeysOf(broken).has("physics:phase01")).toBe(true);
+    expect(
+      missingCitationLinks((page) =>
+        page === "physics" ? broken : (rendered.get(page) ?? "")
+      )
+    ).toEqual([`physics:phase01 ${target?.url}`]);
   });
 });
 
