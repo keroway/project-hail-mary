@@ -620,6 +620,48 @@ test.describe("表示設定パネル: 開閉・トグル操作・localStorage �
     });
   });
 
+  for (const { path, selector, property } of [
+    { path: "/physics", selector: ".formula-note", property: "color" },
+    {
+      path: "/physics",
+      selector: ".science-diagram-caption",
+      property: "color",
+    },
+    { path: "/physics", selector: "text.diagram-caption", property: "fill" },
+    { path: "/story", selector: ".tl-meta", property: "color" },
+    { path: "/", selector: ".subject-card-desc", property: "color" },
+  ]) {
+    test(`コントラスト「高め」で ${selector} の文字色が明るくなる(#573)`, async ({
+      page,
+    }) => {
+      // トップの初回訪問ダイアログが表示設定ボタンを塞がないようにする
+      await page.addInitScript(() =>
+        window.localStorage.setItem("hailmary-onboarded", "true")
+      );
+      await page.goto(path);
+
+      // 暗色背景なので、明るさ(相対輝度の近似)が上がればコントラストが上がる
+      const readBrightness = () =>
+        page
+          .locator(selector)
+          .first()
+          .evaluate((el, prop) => {
+            const value = getComputedStyle(el).getPropertyValue(prop);
+            const [r, g, b] = (value.match(/[\d.]+/g) ?? []).map(Number);
+            return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+          }, property);
+
+      const before = await readBrightness();
+
+      await page.locator("#accessibility-toggle").click();
+      await page
+        .locator('[data-ui-setting="contrast"][data-ui-value="high"]')
+        .click();
+
+      await expect.poll(readBrightness).toBeGreaterThan(before);
+    });
+  }
+
   test("ページ遷移後もパネルの構造とツールバーが保持される（transition:persist）", async ({
     page,
   }) => {
