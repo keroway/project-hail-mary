@@ -251,6 +251,13 @@ test.describe("文字サイズ設定が小見出し・章見出し・レベル�
     { path: "/", selector: ".cc-text" },
     { path: "/", selector: ".cd-title" },
     { path: "/", selector: ".cs-status" },
+    // #586: 読了章バーと章設定ダイアログの操作ボタン・入力ラベル・注意書き
+    { path: "/", selector: ".cc-change" },
+    { path: "/", selector: ".cd-confirm" },
+    { path: "/", selector: ".cd-sub" },
+    { path: "/", selector: ".cs-custom-label" },
+    { path: "/", selector: ".cs-number-unit" },
+    { path: "/", selector: ".cs-preset-note" },
   ];
   for (const { path, selector } of targets) {
     test(`${path} ${selector}: 特大で標準の1.24倍になる`, async ({ page }) => {
