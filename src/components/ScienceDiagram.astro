@@ -10,13 +10,15 @@ interface Props {
     | "relativity";
   title: string;
   caption?: string;
+  /** ページ内で一意な図の識別子（節 ID と図の種類）。キャプションの id に使う。 */
+  id: string;
 }
 
-const { kind, title, caption } = Astro.props;
+const { kind, title, caption, id } = Astro.props;
 // 図のキャプション(関係の説明)を SVG の説明として AT に明示関連付けする。
 // role="img" の SVG は内部の <text> を読み上げないため、aria-label(=title) に加えて
 // aria-describedby でキャプションを紐づけ、図が示す対比を非視覚利用者にも伝える。
-const captionId = caption ? `diagram-cap-${crypto.randomUUID()}` : undefined;
+const captionId = caption ? `diagram-cap-${id}` : undefined;
 ---
 
 <figure class="science-diagram">

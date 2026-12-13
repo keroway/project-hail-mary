@@ -77,6 +77,7 @@ import BaseLayout from "../layouts/BaseLayout.astro";
       </div>
     </div>
     <ScienceDiagram
+      id="phase01-orbit"
       kind="orbit"
       title="軌道上では「前へ進む運動」と「地球へ落ちる運動」が同時に起きている"
       caption="重力が消えているのではなく、宇宙船も中の物体も同じように自由落下しているため、互いの位置関係がほとんど変わらない。"
@@ -100,6 +101,7 @@ import BaseLayout from "../layouts/BaseLayout.astro";
       </div>
     </div>
     <ScienceDiagram
+      id="phase01-hohmann"
       kind="hohmann"
       title="円軌道から円軌道へ——2回の噴射だけで移る「ホーマン遷移軌道」"
       caption="内側の軌道で加速して遷移軌道（楕円）に入り、外側の軌道に達したところでもう一度加速して円軌道に戻る。地球の軌道から火星の軌道へのような乗り換えで燃料を節約できる、古典的な軌道変更方法。"
@@ -160,6 +162,7 @@ import BaseLayout from "../layouts/BaseLayout.astro";
       </div>
     </div>
     <ScienceDiagram
+      id="phase02-pendulum"
       kind="pendulum"
       title="小さく揺らす振り子の周期は、おもりの重さではなく長さ L と重力 g で決まる"
       caption="小さな揺れなら、同じ長さの振り子は重いおもりでも軽いおもりでもほぼ同じ周期になる。グレースはこの性質を使って船内の加速度を逆算した。図の振れ角は、見やすいように大きく描いている。"
@@ -237,6 +240,7 @@ import BaseLayout from "../layouts/BaseLayout.astro";
       </div>
     </div>
     <ScienceDiagram
+      id="phase03-centrifuge"
       kind="centrifuge"
       title="【回転式の典型例】宇宙ステーションの人工重力"
       caption="回転する壁は体を内向きに押す（向心力）。回転する船内を基準にすると、外向きの見かけの遠心力があるように感じられ、これが「重力感覚」になる。必要な加速度は a = ω²r で決まる。ヘイルメアリー号の連続加速中は、このしくみではなく推進加速度が疑似重力を生んでいる。"
@@ -474,6 +478,7 @@ import BaseLayout from "../layouts/BaseLayout.astro";
         </div>
       </div>
       <ScienceDiagram
+        id="phase06-relativity"
         kind="relativity"
         title="速い宇宙船の中では、同じ出来事でも経過時間の刻み方が短くなる"
         caption="地球側の時間 t に対して、動く側の時間 t&apos; は短くなる。作品でもこの時間差が旅の重みを増している。"
