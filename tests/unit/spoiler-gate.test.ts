@@ -70,7 +70,49 @@ describe("SpoilerGate外への任務の経緯の露出検知", () => {
       expect(stripSpoilerGateBlocks(source)).not.toContain(term);
     }
   );
+
+  // ゲートの内側でも、閾値を早めると終盤の真相が早く解放される（#587 の回帰防止）。
+  it.each(MISSION_TERMS)(
+    "biology.astro の「%s」を囲むSpoilerGateは第25章で解放する",
+    (term) => {
+      const source = readFileSync(join(PAGES_DIR, "biology.astro"), "utf-8");
+      expect(gateMinChapters(source, term)).toEqual(["25"]);
+    }
+  );
+
+  it.each(MISSION_TERMS)(
+    "「%s」を囲むゲートの閾値を第9章に早めた入力では不一致になる",
+    (term) => {
+      const source = readFileSync(join(PAGES_DIR, "biology.astro"), "utf-8");
+      const block = extractGateBlocks(source).find((b) => b.includes(term));
+      expect(block).toBeDefined();
+      const lowered = source.replace(
+        block ?? "",
+        (block ?? "").replace("minChapter={25}", "minChapter={9}")
+      );
+      expect(gateMinChapters(lowered, term)).toEqual(["9"]);
+    }
+  );
 });
+
+function extractGateBlocks(source: string): string[] {
+  return source.match(new RegExp(BLOCK, "g")) ?? [];
+}
+
+// term を含むゲートごとの minChapter。指定が無いゲートは undefined になる。
+function gateMinChapters(
+  source: string,
+  term: string
+): Array<string | undefined> {
+  return extractGateBlocks(source)
+    .filter((block) => block.includes(term))
+    .map(
+      (block) =>
+        extractSpoilerGateOpenTags(block)[0]?.match(
+          /\sminChapter=\{(\d+)\}/
+        )?.[1]
+    );
+}
 
 // 固有名詞を避けた言い換えでも、異星の知性との出会いはゲート外に出さない（#544 の回帰防止）。
 const ALIEN_CONTACT_PHRASES = ["ちがう身体", "身体も文化もちがう", "知性同士"];
