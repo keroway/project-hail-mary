@@ -204,6 +204,11 @@ test.describe("文字サイズ設定がトップとストーリー順の説明�
     { path: "/", selector: 'a.btn[href="/story"] + p' },
     { path: "/", selector: 'a.btn[href="/notes"] + p' },
     { path: "/story", selector: ".story-end-note" },
+    // #585: ページ移動用のリンク自体
+    { path: "/", selector: 'a.btn[href="/story"]' },
+    { path: "/", selector: 'a.btn[href="/notes"]' },
+    { path: "/story", selector: 'a.btn[href="/"]' },
+    { path: "/404", selector: 'a.btn[href="/"]' },
   ];
   for (const { path, selector } of targets) {
     test(`${path} ${selector}: 特大で標準の1.24倍になる`, async ({ page }) => {
