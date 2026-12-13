@@ -168,6 +168,39 @@ describe("生成 HTML の出典一覧", () => {
   });
 });
 
+// 科学図のキャプション id は再ビルドで変わらないようにする（#583）。
+describe("生成 HTML の科学図のキャプション", () => {
+  const captionRefs = (html: string) =>
+    [...htmlTags(html)].flatMap(({ name, attrs }) =>
+      name === "svg" && attrs.has("aria-describedby")
+        ? [attrs.get("aria-describedby")]
+        : []
+    );
+  const captionIds = (html: string) =>
+    [...htmlTags(html)].flatMap(({ name, attrs }) =>
+      name === "p" && attrs.get("class")?.includes("science-diagram-caption")
+        ? [attrs.get("id")]
+        : []
+    );
+
+  it.each(["physics", "math", "biology", "chemistry"] as const)(
+    "%s の各図は自身のキャプションを一意な id で参照し、再描画でも変わらない",
+    async (page) => {
+      const html = rendered.get(page) ?? "";
+      const ids = captionIds(html);
+      expect(ids.length).toBeGreaterThan(0);
+      expect(captionRefs(html)).toEqual(ids);
+      expect(new Set(ids).size).toBe(ids.length);
+
+      const container = await AstroContainer.create({
+        astroConfig: { site: "https://example.com" },
+      });
+      const again = await container.renderToString(PAGES[page]);
+      expect(captionIds(again)).toEqual(ids);
+    }
+  );
+});
+
 // alt の有無は axe が見るが、内容が画像と合っているかは見ないため固定する（#564）。
 describe("生成 HTML の hero 画像の代替テキスト", () => {
   it.each([
