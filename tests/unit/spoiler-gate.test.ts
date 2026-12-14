@@ -1,6 +1,7 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { renderedTags } from "./astro-tags";
 
 const PAGES_DIR = join(__dirname, "../../src/pages");
 
@@ -113,6 +114,52 @@ function gateMinChapters(
         )?.[1]
     );
 }
+
+// ゲートの閾値を下げると、中身が想定より早い章で読める（#592 の回帰防止）。
+// ゲートを増減・変更するときは、この表も合わせて更新する。
+// 各ページのゲートを出現順に [id, minChapter] で並べる。id の無いゲートは undefined。
+const EXPECTED_GATES: Record<
+  string,
+  Array<[string | undefined, string | undefined]>
+> = {
+  "biology.astro": [
+    [undefined, "{25}"],
+    ["bio03", "{9}"],
+    ["bio05", "{25}"],
+  ],
+  "chemistry.astro": [["chem03", "{9}"]],
+  "math.astro": [["math01", "{9}"]],
+  "notes.astro": [["note01", "{9}"]],
+  "physics.astro": [
+    ["phase05", "{9}"],
+    ["phase06", "{25}"],
+  ],
+};
+
+function gateThresholds(source: string) {
+  return Array.from(renderedTags(source))
+    .filter((tag) => tag.name === "SpoilerGate")
+    .map(({ attrs }) => {
+      const rawValue = (name: string) =>
+        attrs.find((a) => a.startsWith(`${name}=`))?.slice(name.length + 1);
+      return [rawValue("id")?.slice(1, -1), rawValue("minChapter")];
+    });
+}
+
+describe("SpoilerGateの閾値の固定", () => {
+  it("全ページのゲートと閾値が期待値の表と一致する", () => {
+    const actual = Object.fromEntries(
+      readdirSync(PAGES_DIR, { recursive: true, encoding: "utf-8" })
+        .filter((file) => file.endsWith(".astro"))
+        .map((file) => [
+          file,
+          gateThresholds(readFileSync(join(PAGES_DIR, file), "utf-8")),
+        ])
+        .filter(([, gates]) => gates.length > 0)
+    );
+    expect(actual).toEqual(EXPECTED_GATES);
+  });
+});
 
 // 固有名詞を避けた言い換えでも、異星の知性との出会いはゲート外に出さない（#544 の回帰防止）。
 const ALIEN_CONTACT_PHRASES = ["ちがう身体", "身体も文化もちがう", "知性同士"];
