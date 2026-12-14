@@ -139,10 +139,42 @@ describe("生成 HTML のストーリー順リンク", () => {
     expect(links.length).toBeGreaterThan(0);
 
     const broken = links.filter((link) => {
-      const [, page, id] = link.match(/^\/(\w+)#(\w+)$/) ?? [];
+      const [, page, id] = link.match(/^\/(\w+)\/#(\w+)$/) ?? [];
       return !anchorsOf(rendered.get(page) ?? "").has(id);
     });
     expect(broken).toEqual([]);
+  });
+});
+
+// 末尾スラッシュなしのページリンクは、本番の Workers で 307 を経由する（#591）。
+// public/ のファイルへのリンク（拡張子あり）は対象外。
+function slashlessLinks(html: string): string[] {
+  return [...htmlTags(html)].flatMap(({ name, attrs }) => {
+    if (name !== "a") return [];
+    return [attrs.get("href"), attrs.get("data-original-href")].filter(
+      (href): href is string => {
+        if (!href?.startsWith("/")) return false;
+        const path = href.split(/[?#]/)[0];
+        return !path.endsWith("/") && !/\.\w+$/.test(path);
+      }
+    );
+  });
+}
+
+describe("生成 HTML の内部リンク", () => {
+  it.each(Object.keys(PAGES))(
+    "%s のページへのリンクはすべて末尾スラッシュ付き",
+    (page) => {
+      expect(slashlessLinks(rendered.get(page) ?? "")).toEqual([]);
+    }
+  );
+
+  it("末尾スラッシュなしのリンクを検出する", () => {
+    expect(
+      slashlessLinks(
+        '<a href="/physics">a</a><template><a href="/math#math01">b</a></template><a data-original-href="/biology?x=1">c</a><a href="/">d</a><a href="/notes/#n">e</a><a href="/favicon.svg">f</a><a href="https://example.com/x">g</a>'
+      )
+    ).toEqual(["/physics", "/math#math01", "/biology?x=1"]);
   });
 });
 

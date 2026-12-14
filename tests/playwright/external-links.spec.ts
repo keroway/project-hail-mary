@@ -19,7 +19,7 @@ test.describe("decorateExternalLinks: 外部リンクの新規タブ予告（WCA
   test("初回ロード時、外部リンク(target=_blank)に画面上で見える新規タブ予告が一度だけ付与される", async ({
     page,
   }) => {
-    await page.goto("/physics");
+    await page.goto("/physics/");
 
     const link = page.locator(
       'a.link-item[href="https://www.youtube.com/watch?v=Pj2N9bYqCv0"]'
@@ -34,7 +34,7 @@ test.describe("decorateExternalLinks: 外部リンクの新規タブ予告（WCA
   test("一次資料のリンクカードにも画面上で見える新規タブ予告がある", async ({
     page,
   }) => {
-    await page.goto("/physics");
+    await page.goto("/physics/");
 
     const citation = page
       .locator('.citations-block a.link-item[target="_blank"]')
@@ -47,7 +47,7 @@ test.describe("decorateExternalLinks: 外部リンクの新規タブ予告（WCA
     page,
   }) => {
     await setChapter(page, 0);
-    await page.goto("/physics");
+    await page.goto("/physics/");
 
     const link = page.locator(
       'a.link-item[href="https://www.youtube.com/watch?v=Pj2N9bYqCv0"]'
@@ -67,7 +67,7 @@ test.describe("decorateExternalLinks: 外部リンクの新規タブ予告（WCA
     page,
   }) => {
     await setChapter(page, 0);
-    await page.goto("/physics");
+    await page.goto("/physics/");
 
     const gatedLink = page.locator(
       'a.link-item[href="https://www.youtube.com/watch?v=X2io3H2h-A0"]'

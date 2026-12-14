@@ -6,7 +6,7 @@ test.describe("表示設定パネル: 開閉・トグル操作・localStorage �
   test("初期状態ではパネルは閉じており、トグルボタンで開閉できる", async ({
     page,
   }) => {
-    await page.goto("/physics");
+    await page.goto("/physics/");
 
     const toggle = page.locator("#accessibility-toggle");
     const panel = page.locator("#accessibility-panel");
@@ -29,7 +29,7 @@ test.describe("表示設定パネル: 開閉・トグル操作・localStorage �
   test("各設定の「標準」ボタンは設定名付きグループ内で区別できる(#423)", async ({
     page,
   }) => {
-    await page.goto("/physics");
+    await page.goto("/physics/");
     await page.locator("#accessibility-toggle").click();
 
     for (const name of ["文字サイズ", "図の文字", "コントラスト", "動き"]) {
@@ -53,7 +53,7 @@ test.describe("表示設定パネル: 開閉・トグル操作・localStorage �
   test("パネルを開くと最初のオプションボタンへフォーカスが移る（WCAG 2.4.3）", async ({
     page,
   }) => {
-    await page.goto("/physics");
+    await page.goto("/physics/");
 
     await page.locator("#accessibility-toggle").click();
 
@@ -66,7 +66,7 @@ test.describe("表示設定パネル: 開閉・トグル操作・localStorage �
   test("Escape キーでパネルを閉じ、トグルボタンへフォーカスが戻る", async ({
     page,
   }) => {
-    await page.goto("/physics");
+    await page.goto("/physics/");
 
     const toggle = page.locator("#accessibility-toggle");
     await toggle.click();
@@ -80,7 +80,7 @@ test.describe("表示設定パネル: 開閉・トグル操作・localStorage �
   });
 
   test("パネル外をクリックすると閉じる", async ({ page }) => {
-    await page.goto("/physics");
+    await page.goto("/physics/");
 
     await page.locator("#accessibility-toggle").click();
     await expect(page.locator("#accessibility-panel")).toBeVisible();
@@ -93,7 +93,7 @@ test.describe("表示設定パネル: 開閉・トグル操作・localStorage �
   test("文字サイズを「特大」に切り替えると data-font-scale が反映され、aria-pressed が更新される", async ({
     page,
   }) => {
-    await page.goto("/physics");
+    await page.goto("/physics/");
 
     await page.locator("#accessibility-toggle").click();
     const xlargeButton = page.locator(
@@ -116,7 +116,7 @@ test.describe("表示設定パネル: 開閉・トグル操作・localStorage �
   test("図の文字サイズを「大きめ」に切り替えると data-diagram-scale が反映され、aria-pressed が更新される", async ({
     page,
   }) => {
-    await page.goto("/physics");
+    await page.goto("/physics/");
 
     await page.locator("#accessibility-toggle").click();
     const largeButton = page.locator(
@@ -139,7 +139,7 @@ test.describe("表示設定パネル: 開閉・トグル操作・localStorage �
   test("設定はlocalStorageに保存され、リロード後も復元される", async ({
     page,
   }) => {
-    await page.goto("/physics");
+    await page.goto("/physics/");
 
     await page.locator("#accessibility-toggle").click();
     await page
@@ -168,7 +168,7 @@ test.describe("表示設定パネル: 開閉・トグル操作・localStorage �
     await page.addInitScript((key) => {
       window.localStorage.setItem(key, "{not valid json");
     }, STORAGE_KEY);
-    await page.goto("/physics");
+    await page.goto("/physics/");
 
     await expect(page.locator("html")).not.toHaveAttribute("data-font-scale");
     await expect(page.locator("html")).not.toHaveAttribute("data-contrast");
@@ -192,7 +192,7 @@ test.describe("表示設定パネル: 開閉・トグル操作・localStorage �
         })
       );
     }, STORAGE_KEY);
-    await page.goto("/physics");
+    await page.goto("/physics/");
 
     const html = page.locator("html");
     await expect(html).not.toHaveAttribute("data-font-scale");
@@ -220,7 +220,7 @@ test.describe("表示設定パネル: 開閉・トグル操作・localStorage �
         throw new DOMException("QuotaExceededError");
       };
     });
-    await page.goto("/physics");
+    await page.goto("/physics/");
 
     await page.locator("#accessibility-toggle").click();
     const xlargeButton = page.locator(
@@ -244,7 +244,7 @@ test.describe("表示設定パネル: 開閉・トグル操作・localStorage �
         throw new DOMException("QuotaExceededError");
       };
     });
-    await page.goto("/physics");
+    await page.goto("/physics/");
 
     await page.locator("#accessibility-toggle").click();
     await page
@@ -268,7 +268,7 @@ test.describe("表示設定パネル: 開閉・トグル操作・localStorage �
   test("動きを「少なめ」へ明示的に切り替えるとmotionSourceがexplicitとして保存される", async ({
     page,
   }) => {
-    await page.goto("/physics");
+    await page.goto("/physics/");
 
     await page.locator("#accessibility-toggle").click();
     await page
@@ -294,7 +294,7 @@ test.describe("表示設定パネル: 開閉・トグル操作・localStorage �
     page,
   }) => {
     await page.emulateMedia({ reducedMotion: "no-preference" });
-    await page.goto("/physics");
+    await page.goto("/physics/");
 
     const readAnimationNames = () =>
       page.evaluate(async () => {
@@ -327,7 +327,7 @@ test.describe("表示設定パネル: 開閉・トグル操作・localStorage �
   });
 
   test("動きを「通常」に戻すとdata-motion属性が外れる", async ({ page }) => {
-    await page.goto("/physics");
+    await page.goto("/physics/");
 
     await page.locator("#accessibility-toggle").click();
     await page
@@ -348,7 +348,7 @@ test.describe("表示設定パネル: 開閉・トグル操作・localStorage �
     page,
   }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
-    await page.goto("/physics");
+    await page.goto("/physics/");
     const html = page.locator("html");
     await expect(html).toHaveAttribute("data-motion", "reduced");
 
@@ -394,7 +394,7 @@ test.describe("表示設定パネル: 開閉・トグル操作・localStorage �
         ([key, value]) => window.localStorage.setItem(key, value),
         [STORAGE_KEY, JSON.stringify(stored)]
       );
-      await page.goto("/physics");
+      await page.goto("/physics/");
     }
 
     test("motionSourceがsystemのreduced保存値でもOS設定の変更に追従する", async ({
@@ -512,7 +512,7 @@ test.describe("表示設定パネル: 開閉・トグル操作・localStorage �
       );
       await blockTailModuleScript(page);
 
-      await page.goto("/physics");
+      await page.goto("/physics/");
 
       const html = page.locator("html");
       await expect(html).toHaveAttribute("data-font-scale", "xlarge");
@@ -529,7 +529,7 @@ test.describe("表示設定パネル: 開閉・トグル操作・localStorage �
       }, STORAGE_KEY);
       await blockTailModuleScript(page);
 
-      await page.goto("/physics");
+      await page.goto("/physics/");
 
       const html = page.locator("html");
       await expect(html).not.toHaveAttribute("data-font-scale");
@@ -547,7 +547,7 @@ test.describe("表示設定パネル: 開閉・トグル操作・localStorage �
       }, STORAGE_KEY);
       await blockTailModuleScript(page);
 
-      await page.goto("/physics");
+      await page.goto("/physics/");
 
       await expect(page.locator("html")).toHaveAttribute(
         "data-motion",
@@ -561,7 +561,7 @@ test.describe("表示設定パネル: 開閉・トグル操作・localStorage �
       await page.emulateMedia({ reducedMotion: "reduce" });
       await blockTailModuleScript(page);
 
-      await page.goto("/physics");
+      await page.goto("/physics/");
 
       await expect(page.locator("html")).toHaveAttribute(
         "data-motion",
@@ -596,7 +596,7 @@ test.describe("表示設定パネル: 開閉・トグル操作・localStorage �
       await gate;
       await route.continue();
     });
-    await page.goto("/physics");
+    await page.goto("/physics/");
 
     const scriptRequest = page.waitForRequest(indexScript);
     await page.locator('[data-nav-link][href="/"]').click();
@@ -621,14 +621,14 @@ test.describe("表示設定パネル: 開閉・トグル操作・localStorage �
   });
 
   for (const { path, selector, property } of [
-    { path: "/physics", selector: ".formula-note", property: "color" },
+    { path: "/physics/", selector: ".formula-note", property: "color" },
     {
-      path: "/physics",
+      path: "/physics/",
       selector: ".science-diagram-caption",
       property: "color",
     },
-    { path: "/physics", selector: "text.diagram-caption", property: "fill" },
-    { path: "/story", selector: ".tl-meta", property: "color" },
+    { path: "/physics/", selector: "text.diagram-caption", property: "fill" },
+    { path: "/story/", selector: ".tl-meta", property: "color" },
     { path: "/", selector: ".subject-card-desc", property: "color" },
   ]) {
     test(`コントラスト「高め」で ${selector} の文字色が明るくなる(#573)`, async ({
@@ -665,7 +665,7 @@ test.describe("表示設定パネル: 開閉・トグル操作・localStorage �
   test("ページ遷移後もパネルの構造とツールバーが保持される（transition:persist）", async ({
     page,
   }) => {
-    await page.goto("/physics");
+    await page.goto("/physics/");
 
     await page.locator("#accessibility-toggle").click();
     await page
@@ -676,8 +676,8 @@ test.describe("表示設定パネル: 開閉・トグル操作・localStorage �
       "large"
     );
 
-    await page.locator('[data-nav-link][href="/chemistry"]').click();
-    await page.waitForURL("**/chemistry");
+    await page.locator('[data-nav-link][href="/chemistry/"]').click();
+    await page.waitForURL("**/chemistry/");
 
     await expect(page.locator("html")).toHaveAttribute(
       "data-font-scale",

@@ -4,7 +4,7 @@ const STORAGE_KEY = "hailmary-ui-prefs";
 
 // #520: 計算例・一覧の固定 font-size が文字サイズ設定に追従すること
 test.describe("文字サイズ設定が数学編・余談編の例・一覧にも反映される(#520)", () => {
-  for (const path of ["/math", "/notes"]) {
+  for (const path of ["/math/", "/notes/"]) {
     test(`${path}: 特大で .science-content 内のリストの文字が標準より大きくなる`, async ({
       page,
     }) => {
@@ -40,10 +40,10 @@ test.describe("文字サイズ設定が数学編・余談編の例・一覧に�
 // #524: 化学編の比較表・生物編の比較カードも文字サイズ設定に追従すること
 test.describe("文字サイズ設定が化学編・生物編の比較表・カードにも反映される(#524)", () => {
   const targets = [
-    { path: "/chemistry", selector: ".chem-table td" },
-    { path: "/chemistry", selector: ".chem-table th" },
-    { path: "/biology", selector: ".compare-card ul li" },
-    { path: "/biology", selector: ".compare-card .cc-title" },
+    { path: "/chemistry/", selector: ".chem-table td" },
+    { path: "/chemistry/", selector: ".chem-table th" },
+    { path: "/biology/", selector: ".compare-card ul li" },
+    { path: "/biology/", selector: ".compare-card .cc-title" },
   ];
   for (const { path, selector } of targets) {
     test(`${path} ${selector}: 特大で標準より大きくなる`, async ({ page }) => {
@@ -88,7 +88,7 @@ test.describe("文字サイズ設定がネタバレゲートの案内にも反�
       await page.addInitScript(() =>
         window.localStorage.setItem("hailmary-chapter", "0")
       );
-      await page.goto("/physics");
+      await page.goto("/physics/");
       const el = page.locator(selector).first();
       const readSize = () =>
         el.evaluate((e) => parseFloat(getComputedStyle(e).fontSize));
@@ -132,7 +132,7 @@ test.describe("文字サイズ設定が図の説明文と数式ノート内の�
         await page.addInitScript(() =>
           window.localStorage.setItem("hailmary-chapter", "9")
         );
-        await page.goto("/physics");
+        await page.goto("/physics/");
         const el = page.locator(selector).first();
         const readSize = () =>
           el.evaluate((e) => parseFloat(getComputedStyle(e).fontSize));
@@ -163,7 +163,7 @@ test.describe("文字サイズ設定が図の説明文と数式ノート内の�
 test("表示設定パネルの項目名が特大で標準より大きくなる(#531)", async ({
   page,
 }) => {
-  await page.goto("/physics");
+  await page.goto("/physics/");
   await page.locator("#accessibility-toggle").click();
   const labels = page.locator("#accessibility-panel .accessibility-label");
   await expect(labels).toHaveCount(4);
@@ -201,14 +201,14 @@ test.describe("文字サイズ設定がトップとストーリー順の説明�
     { path: "/", selector: ".subject-card-desc" },
     { path: "/", selector: ".og-body strong" },
     { path: "/", selector: ".og-body span" },
-    { path: "/", selector: 'a.btn[href="/story"] + p' },
-    { path: "/", selector: 'a.btn[href="/notes"] + p' },
-    { path: "/story", selector: ".story-end-note" },
+    { path: "/", selector: 'a.btn[href="/story/"] + p' },
+    { path: "/", selector: 'a.btn[href="/notes/"] + p' },
+    { path: "/story/", selector: ".story-end-note" },
     // #585: ページ移動用のリンク自体
-    { path: "/", selector: 'a.btn[href="/story"]' },
-    { path: "/", selector: 'a.btn[href="/notes"]' },
-    { path: "/story", selector: 'a.btn[href="/"]' },
-    { path: "/404", selector: 'a.btn[href="/"]' },
+    { path: "/", selector: 'a.btn[href="/story/"]' },
+    { path: "/", selector: 'a.btn[href="/notes/"]' },
+    { path: "/story/", selector: 'a.btn[href="/"]' },
+    { path: "/404/", selector: 'a.btn[href="/"]' },
   ];
   for (const { path, selector } of targets) {
     test(`${path} ${selector}: 特大で標準の1.24倍になる`, async ({ page }) => {
@@ -241,13 +241,13 @@ test.describe("文字サイズ設定がトップとストーリー順の説明�
 // #572: 本文内の小見出し・レベル表示・章見出し・読了章の表示も追従すること
 test.describe("文字サイズ設定が小見出し・章見出し・レベル表示にも反映される(#572)", () => {
   const targets = [
-    { path: "/physics", selector: "h3.block-label" },
-    { path: "/physics", selector: ".level-badge" },
-    { path: "/physics", selector: ".question-box .q-label" },
-    { path: "/physics", selector: ".spoiler-warn" },
-    { path: "/story", selector: ".act-title" },
-    { path: "/story", selector: ".act-num" },
-    { path: "/story", selector: ".act-range" },
+    { path: "/physics/", selector: "h3.block-label" },
+    { path: "/physics/", selector: ".level-badge" },
+    { path: "/physics/", selector: ".question-box .q-label" },
+    { path: "/physics/", selector: ".spoiler-warn" },
+    { path: "/story/", selector: ".act-title" },
+    { path: "/story/", selector: ".act-num" },
+    { path: "/story/", selector: ".act-range" },
     { path: "/", selector: ".cc-text" },
     { path: "/", selector: ".cd-title" },
     { path: "/", selector: ".cs-status" },
@@ -263,9 +263,9 @@ test.describe("文字サイズ設定が小見出し・章見出し・レベル�
     { path: "/", selector: ".og-eyebrow" },
     { path: "/", selector: ".cc-label" },
     { path: "/", selector: ".subject-card-count" },
-    { path: "/story", selector: ".tl-code" },
-    { path: "/physics", selector: ".phase-number" },
-    { path: "/physics", selector: ".meta-tag" },
+    { path: "/story/", selector: ".tl-code" },
+    { path: "/physics/", selector: ".phase-number" },
+    { path: "/physics/", selector: ".meta-tag" },
   ];
   for (const { path, selector } of targets) {
     test(`${path} ${selector}: 特大で標準の1.24倍になる`, async ({ page }) => {
@@ -304,7 +304,7 @@ test.describe("文字サイズ設定が共通ナビとスキップリンクに�
   for (const width of [1280, 375]) {
     test(`幅${width}px: 特大で標準の1.24倍になる`, async ({ page }) => {
       await page.setViewportSize({ width, height: 800 });
-      await page.goto("/physics");
+      await page.goto("/physics/");
       const elements = page.locator(
         ".skip-link, .nav-home, .nav-link, .nav-status-label, .nav-chapter"
       );
@@ -349,8 +349,8 @@ test.describe("文字サイズ設定がトップの読了章設定・ストー�
   const targets = [
     { path: "/", selector: ".cs-preset" },
     { path: "/", selector: ".cs-number" },
-    { path: "/story", selector: ".tl-title" },
-    { path: "/story", selector: ".tl-meta" },
+    { path: "/story/", selector: ".tl-title" },
+    { path: "/story/", selector: ".tl-meta" },
   ];
   for (const { path, selector } of targets) {
     test(`${path} ${selector}: 特大で標準より大きくなる`, async ({ page }) => {

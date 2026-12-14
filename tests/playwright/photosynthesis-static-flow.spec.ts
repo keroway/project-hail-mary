@@ -6,7 +6,7 @@ import { expect, test } from "@playwright/test";
 test.describe("光合成図の静的な流れ矢印(#462)", () => {
   test("動きを抑えると4経路の静的な矢印が表示される", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
-    await page.goto("/biology");
+    await page.goto("/biology/");
 
     await expect(page.locator("html")).toHaveAttribute(
       "data-motion",
@@ -21,7 +21,7 @@ test.describe("光合成図の静的な流れ矢印(#462)", () => {
 
   test("通常の動きでは静的な矢印は隠れる", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "no-preference" });
-    await page.goto("/biology");
+    await page.goto("/biology/");
 
     await expect(page.locator("html")).not.toHaveAttribute("data-motion");
     await expect(page.getByTestId("photosynthesis-static-flow")).toBeHidden();

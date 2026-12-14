@@ -64,12 +64,12 @@ const FULL_UNLOCK_CHAPTER = 30;
  */
 const EXPECTED_GATE_COUNTS: Record<(typeof PAGES)[number]["path"], number> = {
   "/": 0,
-  "/story": 0,
-  "/physics": 2,
-  "/chemistry": 1,
-  "/biology": 3,
-  "/math": 1,
-  "/notes": 1,
+  "/story/": 0,
+  "/physics/": 2,
+  "/chemistry/": 1,
+  "/biology/": 3,
+  "/math/": 1,
+  "/notes/": 1,
 };
 
 /** 全ゲートが解放され、本文が表示されていることを assert する (#448) */
@@ -215,7 +215,7 @@ for (const { label, size } of VIEWPORTS) {
     test(`表示設定パネルを開いた状態に WCAG 2.2 AA の違反が無い（${label}物理ページ）`, async ({
       page,
     }) => {
-      await expectNoA11yViolations(page, "/physics", 0, { openPanel: true });
+      await expectNoA11yViolations(page, "/physics/", 0, { openPanel: true });
     });
 
     // トップページは初回訪問で章設定ダイアログが自動表示される。ダイアログ表示中・
@@ -261,7 +261,7 @@ for (const { label, size } of VIEWPORTS) {
     test(`/this-page-does-not-exist-xyz ページ（${label}カスタム404）に WCAG 2.2 AA の違反が無い`, async ({
       page,
     }) => {
-      const response = await page.goto("/this-page-does-not-exist-xyz");
+      const response = await page.goto("/this-page-does-not-exist-xyz/");
       expect(response?.status()).toBe(404);
       await expect(page.locator("main")).toBeVisible();
       // 別ページの本文を解析していないことを、解析前にカスタム404の見出しで確認する (#428)
