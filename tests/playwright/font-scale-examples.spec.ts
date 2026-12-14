@@ -258,6 +258,14 @@ test.describe("文字サイズ設定が小見出し・章見出し・レベル�
     { path: "/", selector: ".cs-custom-label" },
     { path: "/", selector: ".cs-number-unit" },
     { path: "/", selector: ".cs-preset-note" },
+    // #593: 使い方ガイド・読了章の見出しと、項目番号・節番号・件数・対象表示
+    { path: "/", selector: ".og-close" },
+    { path: "/", selector: ".og-eyebrow" },
+    { path: "/", selector: ".cc-label" },
+    { path: "/", selector: ".subject-card-count" },
+    { path: "/story", selector: ".tl-code" },
+    { path: "/physics", selector: ".phase-number" },
+    { path: "/physics", selector: ".meta-tag" },
   ];
   for (const { path, selector } of targets) {
     test(`${path} ${selector}: 特大で標準の1.24倍になる`, async ({ page }) => {
