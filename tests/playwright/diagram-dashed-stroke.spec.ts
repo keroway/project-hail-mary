@@ -3,8 +3,8 @@ import { expect, test } from "@playwright/test";
 // orbit（physics / math）と pendulum（physics）の補助破線は diagram-dashed を使う。
 // stroke が none や未指定のままだと描画されないため、computed style で検証する。
 const PAGES = [
-  { path: "/physics", minCount: 2 },
-  { path: "/math", minCount: 1 },
+  { path: "/physics/", minCount: 2 },
+  { path: "/math/", minCount: 1 },
 ];
 
 for (const { path, minCount } of PAGES) {

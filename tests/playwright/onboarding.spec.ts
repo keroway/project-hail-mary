@@ -153,7 +153,7 @@ test.describe("初回訪問オンボーディング", () => {
     await expect(page.locator("#onboarding-guide")).toBeHidden();
 
     // クライアント遷移(ClientRouter)で教科ページへ移動し、トップへ戻る
-    await page.locator('a[href="/physics"]').first().click();
+    await page.locator('a[href="/physics/"]').first().click();
     await expect(page).toHaveURL(/\/physics\/?$/);
     await page.locator('a[href="/"]').first().click();
     await expect(page).toHaveURL(/\/$/);

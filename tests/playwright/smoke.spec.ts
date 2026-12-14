@@ -26,7 +26,7 @@ for (const { path, h1 } of PAGES) {
 test("/404 ページがカスタム 404 コンテンツを表示する", async ({ page }) => {
   const errors: string[] = [];
   const pageErrors: string[] = [];
-  const path = "/this-page-does-not-exist-xyz";
+  const path = "/this-page-does-not-exist-xyz/";
   let mainDocumentUrl = "";
   page.on("console", (msg) => {
     // メイン文書の 404 応答が引き起こすブラウザーのエラーだけを除外する(#414)

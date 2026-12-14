@@ -35,7 +35,7 @@ function extractStoryLinks(source: string) {
     // 属性名は完全一致させ、data-href などを href と読まない（#470）。
     const min = attrOf(attrs, "data-min-chapter")?.match(/^\d+$/);
     const attr = min ? "data-original-href" : "href";
-    const href = attrOf(attrs, attr)?.match(/^\/(\w+)#(\w+)$/);
+    const href = attrOf(attrs, attr)?.match(/^\/(\w+)\/#(\w+)$/);
     if (!href) {
       throw new Error(
         `timeline-item の ${attr} を解析できません: <a ${attrs.join(" ")}>`
@@ -209,42 +209,42 @@ describe("hasAnchor（SpoilerGate の内側の ID, #497）", () => {
 describe("extractStoryLinks", () => {
   it("正しいリンクを page / id / minChapter に抽出する", () => {
     const src =
-      '<a class="timeline-item" data-original-href="/biology#bio02" data-min-chapter="9">x</a>';
+      '<a class="timeline-item" data-original-href="/biology/#bio02" data-min-chapter="9">x</a>';
     expect(extractStoryLinks(src)).toEqual([
       { page: "biology", id: "bio02", minChapter: 9 },
     ]);
   });
 
   it("アンカーが欠けた href はスキップせず対象タグを示して失敗する", () => {
-    const src = '<a class="timeline-item" href="/biology#">x</a>';
+    const src = '<a class="timeline-item" href="/biology/#">x</a>';
     expect(() => extractStoryLinks(src)).toThrow(
-      /href を解析できません.*\/biology#/
+      /href を解析できません.*\/biology\/#/
     );
   });
 
   it("href が class より前にあるリンクも抽出する", () => {
     const src =
-      '<a data-original-href="/biology#bio02" data-min-chapter="9" class="timeline-item">x</a>';
+      '<a data-original-href="/biology/#bio02" data-min-chapter="9" class="timeline-item">x</a>';
     expect(extractStoryLinks(src)).toEqual([
       { page: "biology", id: "bio02", minChapter: 9 },
     ]);
   });
 
   it("href が先頭で壊れたアンカーでも失敗として検出する", () => {
-    const src = '<a href="/physics#" class="timeline-item">x</a>';
+    const src = '<a href="/physics/#" class="timeline-item">x</a>';
     expect(() => extractStoryLinks(src)).toThrow(/href を解析できません/);
   });
 
   it("class が複数でも timeline-item を含めば抽出し、無関係な a は無視する", () => {
     const src =
-      '<a href="/x#y" class="nav">n</a><a class="card timeline-item" href="/physics#ph01">x</a>';
+      '<a href="/x#y" class="nav">n</a><a class="card timeline-item" href="/physics/#ph01">x</a>';
     expect(extractStoryLinks(src)).toEqual([
       { page: "physics", id: "ph01", minChapter: null },
     ]);
   });
 
   it("class が単一引用符でも壊れたアンカーのリンクを検査対象にする（#493）", () => {
-    const src = "<a class='timeline-item' href='/physics#missing999'>x</a>";
+    const src = "<a class='timeline-item' href='/physics/#missing999'>x</a>";
     expect(extractStoryLinks(src)).toEqual([
       { page: "physics", id: "missing999", minChapter: null },
     ]);
@@ -253,7 +253,7 @@ describe("extractStoryLinks", () => {
 
   it("コメント内や別属性の値内の timeline-item は抽出しない", () => {
     const src =
-      '<!-- <a class="timeline-item" href="/physics#old">x</a> --><a title="class=\'timeline-item\'" href="/x#y">n</a>';
+      '<!-- <a class="timeline-item" href="/physics/#old">x</a> --><a title="class=\'timeline-item\'" href="/x#y">n</a>';
     expect(extractStoryLinks(src)).toEqual([]);
   });
 
@@ -263,19 +263,19 @@ describe("extractStoryLinks", () => {
   });
 
   it("章条件なしで data-href しか無い項目は失敗する（#470）", () => {
-    const src = '<a class="timeline-item" data-href="/physics#phase01">x</a>';
+    const src = '<a class="timeline-item" data-href="/physics/#phase01">x</a>';
     expect(() => extractStoryLinks(src)).toThrow(/href を解析できません/);
   });
 
   it("章条件なしで data-original-href しか無い項目は失敗する", () => {
     const src =
-      '<a class="timeline-item" data-original-href="/physics#phase01">x</a>';
+      '<a class="timeline-item" data-original-href="/physics/#phase01">x</a>';
     expect(() => extractStoryLinks(src)).toThrow(/href を解析できません/);
   });
 
   it("章条件ありで href しか無い項目は失敗する", () => {
     const src =
-      '<a class="timeline-item" href="/biology#bio02" data-min-chapter="9">x</a>';
+      '<a class="timeline-item" href="/biology/#bio02" data-min-chapter="9">x</a>';
     expect(() => extractStoryLinks(src)).toThrow(
       /data-original-href を解析できません/
     );
@@ -302,7 +302,7 @@ describe("story.astro のリンクと遷移先 SpoilerGate の章条件の一致
     expect(tags.length).toBe(links.filter((l) => l.minChapter !== null).length);
     for (const attrs of tags) {
       expect(attrOf(attrs, "href")).toBeUndefined();
-      expect(attrOf(attrs, "data-original-href")).toMatch(/^\/\w+#\w+$/);
+      expect(attrOf(attrs, "data-original-href")).toMatch(/^\/\w+\/#\w+$/);
       expect(attrOf(attrs, "aria-disabled")).toBe("true");
     }
   });

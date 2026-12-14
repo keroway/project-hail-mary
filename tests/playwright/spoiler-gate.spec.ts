@@ -19,7 +19,7 @@ test.describe("SpoilerGate: 読了章に応じたネタバレロックの開閉"
     page,
   }) => {
     await setChapter(page, 0);
-    await page.goto("/physics");
+    await page.goto("/physics/");
 
     const gate = page.locator("#phase05");
     await expect(gate).not.toHaveClass(/is-unlocked/);
@@ -30,7 +30,7 @@ test.describe("SpoilerGate: 読了章に応じたネタバレロックの開閉"
     page,
   }) => {
     await setChapter(page, 9);
-    await page.goto("/physics");
+    await page.goto("/physics/");
 
     const gate = page.locator("#phase05");
     await expect(gate).toHaveClass(/is-unlocked/);
@@ -43,7 +43,7 @@ test.describe("SpoilerGate: 読了章に応じたネタバレロックの開閉"
 
   test("第25章まで読了すると全ゲートが解放される", async ({ page }) => {
     await setChapter(page, 25);
-    await page.goto("/physics");
+    await page.goto("/physics/");
 
     await expect(page.locator("#phase05")).toHaveClass(/is-unlocked/);
     await expect(page.locator("#phase06")).toHaveClass(/is-unlocked/);
@@ -53,7 +53,7 @@ test.describe("SpoilerGate: 読了章に応じたネタバレロックの開閉"
     page,
   }) => {
     await setChapter(page, 25);
-    await page.goto("/physics");
+    await page.goto("/physics/");
 
     const body05 = page.locator("#phase05 .phase-title");
     const body06 = page.locator("#phase06 .phase-title");
@@ -86,10 +86,10 @@ test.describe("SpoilerGate: 読了章に応じたネタバレロックの開閉"
     page,
   }) => {
     await setChapter(page, 0);
-    await page.goto("/story");
+    await page.goto("/story/");
 
     const lockedItem = page.locator(
-      '.timeline-item[href="/physics#phase05"], .timeline-item[data-original-href="/physics#phase05"]'
+      '.timeline-item[href="/physics/#phase05"], .timeline-item[data-original-href="/physics/#phase05"]'
     );
     await expect(lockedItem).toHaveClass(/is-locked/);
     await expect(lockedItem).toHaveAttribute("aria-disabled", "true");
@@ -100,7 +100,7 @@ test.describe("SpoilerGate: 読了章に応じたネタバレロックの開閉"
   }) => {
     const context = await browser.newContext({ javaScriptEnabled: false });
     const page = await context.newPage();
-    await page.goto("/story");
+    await page.goto("/story/");
 
     const gated = page.locator(".timeline-item[data-min-chapter]");
     await expect(gated).toHaveCount(6);
@@ -115,10 +115,10 @@ test.describe("SpoilerGate: 読了章に応じたネタバレロックの開閉"
     page,
   }) => {
     await setChapter(page, 9);
-    await page.goto("/story");
+    await page.goto("/story/");
 
     const unlockedItem = page.locator(
-      '.timeline-item[href="/physics#phase05"]'
+      '.timeline-item[href="/physics/#phase05"]'
     );
     await expect(unlockedItem).not.toHaveClass(/is-locked/);
     await expect(unlockedItem).not.toHaveAttribute("aria-disabled", "true");
@@ -136,7 +136,7 @@ test.describe("SpoilerGate: 読了章に応じたネタバレロックの開閉"
     page,
   }) => {
     await setChapter(page, 0);
-    await page.goto("/story");
+    await page.goto("/story/");
 
     const act3Title = page.locator("#act3 .act-title");
     await expect(act3Title).toHaveText("???");
@@ -147,7 +147,7 @@ test.describe("SpoilerGate: 読了章に応じたネタバレロックの開閉"
     page,
   }) => {
     await setChapter(page, 9);
-    await page.goto("/story");
+    await page.goto("/story/");
 
     const act3Title = page.locator("#act3 .act-title");
     await expect(act3Title).toHaveText("ロッキーとの出会い");
@@ -157,7 +157,7 @@ test.describe("SpoilerGate: 読了章に応じたネタバレロックの開閉"
     page,
   }) => {
     await setChapter(page, 9);
-    await page.goto("/story");
+    await page.goto("/story/");
 
     const act3Title = page.locator("#act3 .act-title");
     await expect(act3Title).toHaveText("ロッキーとの出会い");
@@ -174,9 +174,9 @@ test.describe("SpoilerGate: 読了章に応じたネタバレロックの開閉"
     page,
   }) => {
     await setChapter(page, 9);
-    await page.goto("/story");
+    await page.goto("/story/");
 
-    const item = page.locator('.timeline-item[href="/physics#phase05"]');
+    const item = page.locator('.timeline-item[href="/physics/#phase05"]');
     await expect(item).not.toHaveClass(/is-locked/);
     await expect(item.locator(".tl-title")).toHaveText(
       "ロッキーとの会話 — 音波と周波数"
@@ -188,7 +188,7 @@ test.describe("SpoilerGate: 読了章に応じたネタバレロックの開閉"
     }, STORAGE_KEY);
 
     const lockedItem = page.locator(
-      '.timeline-item[data-original-href="/physics#phase05"]'
+      '.timeline-item[data-original-href="/physics/#phase05"]'
     );
     await expect(lockedItem).toHaveClass(/is-locked/);
     await expect(lockedItem).toHaveAttribute("aria-disabled", "true");
@@ -200,7 +200,7 @@ test.describe("SpoilerGate: 読了章に応じたネタバレロックの開閉"
     page,
   }) => {
     await setChapter(page, 0);
-    await page.goto("/story");
+    await page.goto("/story/");
 
     const act4Title = page.locator("#act4 .act-title");
     await expect(act4Title).toHaveText("???");
@@ -211,7 +211,7 @@ test.describe("SpoilerGate: 読了章に応じたネタバレロックの開閉"
     page,
   }) => {
     await setChapter(page, 9);
-    await page.goto("/story");
+    await page.goto("/story/");
 
     const act4Title = page.locator("#act4 .act-title");
     await expect(act4Title).toHaveText("???");
@@ -221,7 +221,7 @@ test.describe("SpoilerGate: 読了章に応じたネタバレロックの開閉"
     page,
   }) => {
     await setChapter(page, 25);
-    await page.goto("/story");
+    await page.goto("/story/");
 
     const act4Title = page.locator("#act4 .act-title");
     await expect(act4Title).toHaveText("終盤の決断");
@@ -231,7 +231,7 @@ test.describe("SpoilerGate: 読了章に応じたネタバレロックの開閉"
     page,
   }) => {
     await setChapter(page, 25);
-    await page.goto("/story");
+    await page.goto("/story/");
 
     const act4Title = page.locator("#act4 .act-title");
     await expect(act4Title).toHaveText("終盤の決断");
@@ -248,16 +248,16 @@ test.describe("SpoilerGate: 読了章に応じたネタバレロックの開閉"
     page,
   }) => {
     await setChapter(page, 0);
-    await page.goto("/story");
+    await page.goto("/story/");
 
     const lockedPhysics = page.locator(
-      '.timeline-item[data-original-href="/physics#phase06"], .timeline-item[href="/physics#phase06"]'
+      '.timeline-item[data-original-href="/physics/#phase06"], .timeline-item[href="/physics/#phase06"]'
     );
     await expect(lockedPhysics).toHaveClass(/is-locked/);
     await expect(lockedPhysics).toHaveAttribute("aria-disabled", "true");
 
     const lockedBiology = page.locator(
-      '.timeline-item[data-original-href="/biology#bio05"], .timeline-item[href="/biology#bio05"]'
+      '.timeline-item[data-original-href="/biology/#bio05"], .timeline-item[href="/biology/#bio05"]'
     );
     await expect(lockedBiology).toHaveClass(/is-locked/);
     await expect(lockedBiology).toHaveAttribute("aria-disabled", "true");
@@ -267,10 +267,10 @@ test.describe("SpoilerGate: 読了章に応じたネタバレロックの開閉"
     page,
   }) => {
     await setChapter(page, 25);
-    await page.goto("/story");
+    await page.goto("/story/");
 
     const unlockedPhysics = page.locator(
-      '.timeline-item[href="/physics#phase06"]'
+      '.timeline-item[href="/physics/#phase06"]'
     );
     await expect(unlockedPhysics).not.toHaveClass(/is-locked/);
     await expect(unlockedPhysics).not.toHaveAttribute("aria-disabled", "true");
@@ -279,7 +279,7 @@ test.describe("SpoilerGate: 読了章に応じたネタバレロックの開閉"
     );
 
     const unlockedBiology = page.locator(
-      '.timeline-item[href="/biology#bio05"]'
+      '.timeline-item[href="/biology/#bio05"]'
     );
     await expect(unlockedBiology).not.toHaveClass(/is-locked/);
     await expect(unlockedBiology).not.toHaveAttribute("aria-disabled", "true");
@@ -292,9 +292,9 @@ test.describe("SpoilerGate: 読了章に応じたネタバレロックの開閉"
     page,
   }) => {
     await setChapter(page, 25);
-    await page.goto("/story");
+    await page.goto("/story/");
 
-    const item = page.locator('.timeline-item[href="/physics#phase06"]');
+    const item = page.locator('.timeline-item[href="/physics/#phase06"]');
     await expect(item).not.toHaveClass(/is-locked/);
     await expect(item.locator(".tl-title")).toHaveText("宇宙旅行と相対性理論");
 
@@ -304,7 +304,7 @@ test.describe("SpoilerGate: 読了章に応じたネタバレロックの開閉"
     }, STORAGE_KEY);
 
     const lockedItem = page.locator(
-      '.timeline-item[data-original-href="/physics#phase06"]'
+      '.timeline-item[data-original-href="/physics/#phase06"]'
     );
     await expect(lockedItem).toHaveClass(/is-locked/);
     await expect(lockedItem).toHaveAttribute("aria-disabled", "true");
