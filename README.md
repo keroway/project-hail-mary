@@ -90,6 +90,7 @@ project-hail-mary/
 │       ├── diagram-centrifuge-text-fit.test.ts
 │       ├── diagram-dashed-stroke.test.ts
 │       ├── diagram-dimension-arrow.test.ts
+│       ├── diagram-hohmann-label.test.ts
 │       ├── diagram-pendulum-arc.test.ts
 │       ├── diagram-pendulum-length.test.ts
 │       ├── diagram-relativity-scale.test.ts
