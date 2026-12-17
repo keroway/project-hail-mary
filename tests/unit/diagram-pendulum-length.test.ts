@@ -27,3 +27,47 @@ describe("ScienceDiagram の振り子: 長さ L の寸法線が支点からお�
     expect(Number(dimension?.[2])).toBe(Number(bob?.[1]));
   });
 });
+
+describe("ScienceDiagram の振り子: 記号 L が寸法線の隣にあり g の矢印に重ならない", () => {
+  const dimensionX = Number(
+    block.match(
+      /<line x1="([\d.]+)" y1="[\d.]+" x2="\1" y2="[\d.]+" class="diagram-measure-line"/
+    )?.[1]
+  );
+  const gravityX = Number(
+    block.match(
+      /<line x1="([\d.]+)" y1="[\d.]+" x2="\1" y2="[\d.]+" class="diagram-warm-line"/
+    )?.[1]
+  );
+  const label = block.match(
+    /<text x="([\d.]+)" y="[\d.]+"(?: text-anchor="(start|end)")? class="diagram-label">L<\/text>/
+  );
+  const labelX = Number(label?.[1]);
+  const anchor = label?.[2] ?? "start";
+  // 図の文字「特大」でも収まるよう、実際の文字幅より広い 20 を見込む
+  const labelWidth = 20;
+  const labelStart = anchor === "end" ? labelX - labelWidth : labelX;
+  const labelEnd = anchor === "end" ? labelX : labelX + labelWidth;
+
+  it("寸法線・g の矢印・L を抽出できる", () => {
+    expect(Number.isNaN(dimensionX)).toBe(false);
+    expect(Number.isNaN(gravityX)).toBe(false);
+    expect(label).not.toBeNull();
+  });
+
+  it("L の範囲が g の矢印の線 x と重ならない", () => {
+    expect(gravityX < labelStart || gravityX > labelEnd).toBe(true);
+  });
+
+  it("L の端が g の矢印より寸法線に近い", () => {
+    const nearestEdge = Math.min(
+      Math.abs(labelStart - dimensionX),
+      Math.abs(labelEnd - dimensionX)
+    );
+    const nearestEdgeToGravity = Math.min(
+      Math.abs(labelStart - gravityX),
+      Math.abs(labelEnd - gravityX)
+    );
+    expect(nearestEdge).toBeLessThan(nearestEdgeToGravity);
+  });
+});
