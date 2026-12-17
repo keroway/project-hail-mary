@@ -436,7 +436,7 @@ header {
 .subject-badge, .header-eyebrow {
   display: inline-block;
   font-family: 'Space Mono', monospace;
-  font-size: 11px;
+  font-size: calc(11px * var(--font-scale));
   letter-spacing: 0.3em;
   color: var(--accent);
   background: var(--accent-bg);
@@ -453,7 +453,7 @@ header {
 
 h1 {
   font-family: 'Shippori Mincho', serif;
-  font-size: clamp(26px, 5vw, 44px);
+  font-size: calc(clamp(26px, 5vw, 44px) * var(--font-scale));
   font-weight: 700;
   line-height: 1.3;
   color: var(--white-star);
@@ -647,7 +647,7 @@ html[data-mobile-hero='enabled'] .phase-hero.is-in-view {
   top: -8px;
   left: 16px;
   font-family: 'Space Mono', monospace;
-  font-size: 9px;
+  font-size: calc(9px * var(--font-scale));
   letter-spacing: 0.2em;
   color: var(--accent);
   background: var(--void);
@@ -755,7 +755,7 @@ a:not(.link-item) > .ext-note { display: inline; margin-top: 0; font-size: inher
   display: inline-block;
   margin-top: 6px;
   font-family: 'Space Mono', monospace;
-  font-size: 9px;
+  font-size: calc(9px * var(--font-scale));
   letter-spacing: 0.15em;
   text-transform: uppercase;
   padding: 1px 6px;
@@ -819,7 +819,7 @@ a:not(.link-item) > .ext-note { display: inline; margin-top: 0; font-size: inher
 .experiment-steps li::before {
   content: counter(step);
   font-family: 'Space Mono', monospace;
-  font-size: 10px;
+  font-size: calc(10px * var(--font-scale));
   color: var(--aurora);
   background: rgba(0, 212, 170, 0.1);
   border: 1px solid rgba(0, 212, 170, 0.2);
@@ -864,7 +864,7 @@ a:not(.link-item) > .ext-note { display: inline; margin-top: 0; font-size: inher
 }
 .divider-label {
   font-family: 'Space Mono', monospace;
-  font-size: 10px;
+  font-size: calc(10px * var(--font-scale));
   letter-spacing: 0.3em;
   color: var(--dim-star);
   white-space: nowrap;
@@ -1082,7 +1082,7 @@ html[data-contrast='high'] .link-desc {
 .subject-card:active { transform: translateY(-2px) scale(0.99); }
 .subject-card-badge {
   font-family: 'Space Mono', monospace;
-  font-size: 10px;
+  font-size: calc(10px * var(--font-scale));
   letter-spacing: 0.25em;
   color: var(--card-accent, var(--accent));
 }
@@ -1131,7 +1131,7 @@ html[data-contrast='high'] .link-desc {
 
 .tl-seq {
   font-family: 'Space Mono', monospace;
-  font-size: 11px;
+  font-size: calc(11px * var(--font-scale));
   color: var(--dim-star);
   flex-shrink: 0;
   width: 28px;
