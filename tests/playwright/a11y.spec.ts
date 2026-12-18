@@ -91,6 +91,85 @@ async function expectAllGatesUnlocked(
 }
 
 /**
+ * ストーリー順ページの章条件付きリンク (#605)。このページは SpoilerGate ではなく
+ * BaseLayout.astro がリンクと見出しを直接書き換えるため、別に状態を確認する。
+ * 期待値は画面の data 属性から読まず固定する(属性の欠落も失敗にするため)。
+ */
+const STORY_GATED_LINKS = [
+  {
+    minChapter: 9,
+    href: "/chemistry/#chem03",
+    title: "宇宙船の空気管理——気体の化学",
+    meta: "気体の法則 / 酸素・二酸化炭素 / 生命維持システム",
+  },
+  {
+    minChapter: 9,
+    href: "/math/#math01",
+    title: "N 進数——エリディアンの 6 進数と人類の数え方",
+    meta: "N 進数 / 位取り記数法 / 数学の普遍性",
+  },
+  {
+    minChapter: 9,
+    href: "/physics/#phase05",
+    title: "ロッキーとの会話 — 音波と周波数",
+    meta: "波 / 周波数 / 音の情報伝達",
+  },
+  {
+    minChapter: 9,
+    href: "/biology/#bio03",
+    title: "収斂進化——異なる道をたどって同じ形に至る",
+    meta: "進化論 / 収斂進化 / 知性の普遍性",
+  },
+  {
+    minChapter: 25,
+    href: "/physics/#phase06",
+    title: "宇宙旅行と相対性理論",
+    meta: "特殊相対性理論 / 時間の遅れ / 光速と質量",
+  },
+  {
+    minChapter: 25,
+    href: "/biology/#bio05",
+    title: "タウメーバの進化獲得——グレースが仕掛けた「進化実験」",
+    meta: "実験進化学 / 自然選択 / 抗生物質耐性 / 選択圧",
+  },
+];
+const STORY_GATED_HEADINGS = ["ロッキーとの出会い", "終盤の決断"];
+
+/** 未読了ならリンク無効と伏せ字、全解放なら href と文言の復元を assert する (#605) */
+async function expectStoryGateState(
+  page: import("@playwright/test").Page,
+  state: "locked" | "unlocked"
+) {
+  const links = page.locator(".timeline-item[data-min-chapter]");
+  await expect(links).toHaveCount(STORY_GATED_LINKS.length);
+  for (const [i, expected] of STORY_GATED_LINKS.entries()) {
+    const link = links.nth(i);
+    const title = link.locator(".tl-title");
+    const meta = link.locator(".tl-meta");
+    if (state === "locked") {
+      await expect(link).toHaveClass(/is-locked/);
+      await expect(link).toHaveAttribute("aria-disabled", "true");
+      await expect(link).not.toHaveAttribute("href");
+      await expect(title).toHaveText("???");
+      await expect(meta).toHaveText(`第${expected.minChapter}章以降に解放`);
+    } else {
+      await expect(link).not.toHaveClass(/is-locked/);
+      await expect(link).not.toHaveAttribute("aria-disabled");
+      await expect(link).toHaveAttribute("href", expected.href);
+      await expect(title).toHaveText(expected.title);
+      await expect(meta).toHaveText(expected.meta);
+    }
+  }
+
+  const headings = page.locator(".act-header[data-min-chapter] .act-title");
+  await expect(headings).toHaveText(
+    state === "locked"
+      ? STORY_GATED_HEADINGS.map(() => "???")
+      : STORY_GATED_HEADINGS
+  );
+}
+
+/**
  * 遷移・アニメーションを止め、スクロール連動の表示を最終状態へ固定する。
  * 上の「なぜ検査前にアニメーションを止めるのか」を参照。
  */
@@ -197,7 +276,12 @@ for (const { label, size } of VIEWPORTS) {
       test(`${path} ページに WCAG 2.2 AA の違反が無い（${label}未読了・ロック状態）`, async ({
         page,
       }) => {
-        await expectNoA11yViolations(page, path, 0);
+        await expectNoA11yViolations(page, path, 0, {
+          prepare:
+            path === "/story/"
+              ? (p) => expectStoryGateState(p, "locked")
+              : undefined,
+        });
       });
 
       // ロック画面のUIだけでなく、SpoilerGateの <template> 内に置かれた解説本文
@@ -206,7 +290,10 @@ for (const { label, size } of VIEWPORTS) {
         page,
       }) => {
         await expectNoA11yViolations(page, path, FULL_UNLOCK_CHAPTER, {
-          prepare: (p) => expectAllGatesUnlocked(p, path),
+          prepare: async (p) => {
+            await expectAllGatesUnlocked(p, path);
+            if (path === "/story/") await expectStoryGateState(p, "unlocked");
+          },
         });
       });
     }
