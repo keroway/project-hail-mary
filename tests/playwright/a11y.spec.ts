@@ -90,6 +90,23 @@ async function expectAllGatesUnlocked(
   }
 }
 
+/** 全ゲートがロック状態で、案内だけが表示されていることを assert する (#608) */
+async function expectAllGatesLocked(
+  page: import("@playwright/test").Page,
+  path: (typeof PAGES)[number]["path"]
+) {
+  const expected = EXPECTED_GATE_COUNTS[path];
+  const gates = page.locator(".spoiler-gate");
+  await expect(gates).toHaveCount(expected);
+  for (let i = 0; i < expected; i++) {
+    const gate = gates.nth(i);
+    await expect(gate).not.toHaveClass(/is-unlocked/);
+    await expect(gate.locator(".spoiler-gate-overlay")).toBeVisible();
+    // ロック中の本文は <template> に留まり、表示先は空のまま
+    await expect(gate.locator(".spoiler-gate-content > *")).toHaveCount(0);
+  }
+}
+
 /**
  * ストーリー順ページの章条件付きリンク (#605)。このページは SpoilerGate ではなく
  * BaseLayout.astro がリンクと見出しを直接書き換えるため、別に状態を確認する。
@@ -277,10 +294,10 @@ for (const { label, size } of VIEWPORTS) {
         page,
       }) => {
         await expectNoA11yViolations(page, path, 0, {
-          prepare:
-            path === "/story/"
-              ? (p) => expectStoryGateState(p, "locked")
-              : undefined,
+          prepare: async (p) => {
+            await expectAllGatesLocked(p, path);
+            if (path === "/story/") await expectStoryGateState(p, "locked");
+          },
         });
       });
 
