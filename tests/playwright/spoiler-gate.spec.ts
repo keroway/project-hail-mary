@@ -132,6 +132,38 @@ test.describe("SpoilerGate: 読了章に応じたネタバレロックの開閉"
     );
   });
 
+  test("storyページの🔒は解放で隠れ、読了章を戻すと再表示される（#619）", async ({
+    page,
+  }) => {
+    await setChapter(page, 0);
+    await page.goto("/story/");
+
+    const locks = page.locator(".timeline-item[data-min-chapter] .tl-lock");
+    await expect(locks).toHaveCount(6);
+    for (const lock of await locks.all()) {
+      await expect(lock).toBeVisible();
+    }
+
+    const setChapterLive = (value: string) =>
+      page.evaluate(
+        ({ key, v }) => {
+          window.localStorage.setItem(key, v);
+          window.dispatchEvent(new StorageEvent("storage", { key }));
+        },
+        { key: STORAGE_KEY, v: value }
+      );
+
+    await setChapterLive("25");
+    for (const lock of await locks.all()) {
+      await expect(lock).toBeHidden();
+    }
+
+    await setChapterLive("0");
+    for (const lock of await locks.all()) {
+      await expect(lock).toBeVisible();
+    }
+  });
+
   test("未読了（章0）ではstoryページのACT3見出しが「???」でロッキーを露出しない（#272）", async ({
     page,
   }) => {
