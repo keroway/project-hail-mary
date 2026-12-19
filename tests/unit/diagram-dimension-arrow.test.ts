@@ -35,4 +35,18 @@ describe("ScienceDiagram の両端矢印(寸法線)", () => {
     expect(body).toContain("L8,4");
     expect(body).not.toContain("rotate(");
   });
+
+  // 基準点が先端より手前だと、矢印が線分の端点(目盛り)の外へ突き出る
+  it.each(ids)("%s は先端が線分の端点に一致する", (id) => {
+    const marker = source.match(
+      new RegExp(`<marker id="${id}"[^>]*>([\\s\\S]*?)</marker>`)
+    );
+    expect(marker).not.toBeNull();
+    const [open, body] = marker as RegExpMatchArray;
+    const tip = body.match(/L([\d.]+),([\d.]+)/);
+    expect(tip).not.toBeNull();
+    const [, tipX, tipY] = tip as RegExpMatchArray;
+    expect(open).toContain(`refX="${tipX}"`);
+    expect(open).toContain(`refY="${tipY}"`);
+  });
 });
