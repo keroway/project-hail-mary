@@ -10,6 +10,7 @@ import Notes from "../../src/pages/notes.astro";
 import Physics from "../../src/pages/physics.astro";
 import Story from "../../src/pages/story.astro";
 import FalseConditional from "./fixtures/FalseConditional.astro";
+import { MISSION_TERMS, PROPER_NOUN_TERMS } from "./spoiler-terms";
 
 // ソースの字句解析では {false && ...} のような描画されない分岐を区別できないため、
 // 生成した HTML で遷移先アンカーと出典一覧を検証する（#506）。
@@ -108,12 +109,12 @@ function lockedHtmlOf(html: string): string {
   );
 }
 
-const PROPER_NOUN_TERMS = [
-  "ロッキー",
-  "タウメーバ",
-  "エリディアン",
-  "キセノナイト",
-];
+const SPOILER_TERMS = [...PROPER_NOUN_TERMS, ...MISSION_TERMS];
+
+function leakedTerms(html: string): string[] {
+  const locked = lockedHtmlOf(html);
+  return SPOILER_TERMS.filter((term) => locked.includes(term));
+}
 
 const rendered = new Map<string, string>();
 let fixture = "";
@@ -253,15 +254,24 @@ describe("生成 HTML の hero 画像の代替テキスト", () => {
 
 // ソース検査（spoiler-gate.test.ts）は教科ページだけなので、共通レイアウトや
 // コンポーネントを含む描画結果を全ページ分検査する（#562）。
-describe("生成 HTML の固有名詞のネタバレ露出", () => {
+describe("生成 HTML の固有名詞と任務の経緯のネタバレ露出", () => {
   it.each(Object.keys(PAGES))(
-    "%s は解放前に読める本文・属性値に固有名詞を含まない",
+    "%s は解放前に読める本文・属性値に固有名詞と任務の経緯を含まない",
     (page) => {
-      const html = lockedHtmlOf(rendered.get(page) ?? "");
-      expect(html).toContain("</html>");
-      expect(PROPER_NOUN_TERMS.filter((term) => html.includes(term))).toEqual(
-        []
-      );
+      const html = rendered.get(page) ?? "";
+      expect(lockedHtmlOf(html)).toContain("</html>");
+      expect(leakedTerms(html)).toEqual([]);
+    }
+  );
+
+  it.each(MISSION_TERMS)(
+    "ゲート外の本文と属性値にある「%s」を検出し、template 内だけなら許容する",
+    (term) => {
+      expect(leakedTerms(`<p>${term}</p>`)).toEqual([term]);
+      expect(leakedTerms(`<p title="${term}">a</p>`)).toEqual([term]);
+      expect(
+        leakedTerms(`<template><p title="${term}">${term}</p></template>`)
+      ).toEqual([]);
     }
   );
 

@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { renderedTags } from "./astro-tags";
+import { MISSION_TERMS, PROPER_NOUN_TERMS } from "./spoiler-terms";
 
 const PAGES_DIR = join(__dirname, "../../src/pages");
 
@@ -36,13 +37,6 @@ function stripSpoilerGateBlocks(source: string): string {
 }
 
 // 固有名詞は本文・description と開始タグの属性の両方で検査する（#551）。
-const PROPER_NOUN_TERMS = [
-  "ロッキー",
-  "タウメーバ",
-  "エリディアン",
-  "キセノナイト",
-];
-
 describe("SpoilerGate外への固有名詞のネタバレ露出検知", () => {
   it.each(
     TARGET_PAGES.flatMap((file) =>
@@ -55,13 +49,6 @@ describe("SpoilerGate外への固有名詞のネタバレ露出検知", () => {
 });
 
 // グレースが船に乗った経緯は終盤の真相なので、ゲート外に戻さない（#537 の回帰防止）。
-const MISSION_TERMS = [
-  "任務を拒否",
-  "強制的に昏睡",
-  "投与されて",
-  "健忘薬投与",
-];
-
 describe("SpoilerGate外への任務の経緯の露出検知", () => {
   it.each(MISSION_TERMS)(
     "biology.astro の「%s」はSpoilerGateの内側にだけある",
