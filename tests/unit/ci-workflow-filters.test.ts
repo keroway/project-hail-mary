@@ -70,7 +70,7 @@ it("deploy.yml の code filter は ci.yml の code filter と完全に一致す�
 });
 
 // ci.yml と deploy.yml は actions/checkout・pnpm/action-setup・
-// actions/setup-node・cloudflare/wrangler-action のバージョンピン（SHA）を
+// actions/setup-node のバージョンピン（SHA）を
 // 共通で使う運用だが、#281 で deploy.yml 側の1箇所だけ更新が漏れ、
 // 本番デプロイ経路が約3ヶ月古いピンのまま残った。CI・テストはどちらも
 // green のまま進行し人間のレビューでしか気づけないため、両ファイル間で
@@ -79,7 +79,6 @@ const PINNED_ACTIONS = [
   "actions/checkout",
   "pnpm/action-setup",
   "actions/setup-node",
-  "cloudflare/wrangler-action",
 ];
 
 // 対象 Action の uses 行をすべて取得し、40桁の小文字16進 SHA 以外の参照

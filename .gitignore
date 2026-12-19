@@ -47,5 +47,6 @@ test-results/
 # 共有すると他の環境で壊れる (keroway/agent-assets#186)
 /.agents
 
-# Wrangler local state
+# Cloudflare CLI (cf / wrangler) local state and build output
+.cloudflare/
 .wrangler/
