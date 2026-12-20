@@ -1,5 +1,13 @@
 import { createHash } from "node:crypto";
-import { readdirSync, readFileSync } from "node:fs";
+import {
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
@@ -15,15 +23,16 @@ function sha256(content: Buffer): string {
   return createHash("sha256").update(content).digest("hex");
 }
 
-function actualImages(): Map<string, Buffer> {
+// 下位ディレクトリも含め、画像ルートからの相対パス → 内容
+function actualImages(dir: string = IMAGE_DIR): Map<string, Buffer> {
   return new Map(
-    readdirSync(IMAGE_DIR)
+    readdirSync(dir, { recursive: true, encoding: "utf8" })
       .filter((file) => IMAGE_EXT.test(file))
-      .map((file) => [file, readFileSync(join(IMAGE_DIR, file))])
+      .map((file) => [file, readFileSync(join(dir, file))])
   );
 }
 
-// ファイル名(第1列) → 表の最終列に記録した SHA-256
+// 画像ルートからの相対パス(第1列) → 表の最終列に記録した SHA-256
 function documentedImages(): Map<string, string> {
   const source = readFileSync(join(ROOT, "docs/image-credits.md"), "utf8");
   const rows = source
@@ -75,5 +84,35 @@ describe("docs/image-credits.md", () => {
     expect(staleImages(actual, documented)).toEqual([
       `replaced.jpg: ${sha256(after)}`,
     ]);
+  });
+
+  it("下位ディレクトリの同名画像を相対パスで区別して検査する", () => {
+    const dir = mkdtempSync(join(tmpdir(), "image-credits-"));
+    try {
+      const top = Buffer.from("top");
+      const nested = Buffer.from("nested");
+      mkdirSync(join(dir, "sub"));
+      writeFileSync(join(dir, "same.jpg"), top);
+      writeFileSync(join(dir, "sub/same.jpg"), nested);
+      const actual = actualImages(dir);
+      const topOnly = new Map([["same.jpg", sha256(top)]]);
+      const both = new Map([...topOnly, ["sub/same.jpg", sha256(nested)]]);
+      const replaced = new Map([...topOnly, ["sub/same.jpg", sha256(top)]]);
+
+      // 記載漏れ
+      expect(new Set(actual.keys())).not.toEqual(new Set(topOnly.keys()));
+      expect(staleImages(actual, topOnly)).toEqual([
+        `sub/same.jpg: ${sha256(nested)}`,
+      ]);
+      // 内容変更
+      expect(staleImages(actual, replaced)).toEqual([
+        `sub/same.jpg: ${sha256(nested)}`,
+      ]);
+      // 両方一致
+      expect(new Set(actual.keys())).toEqual(new Set(both.keys()));
+      expect(staleImages(actual, both)).toEqual([]);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });
