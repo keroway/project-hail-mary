@@ -8,7 +8,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, relative, sep } from "node:path";
 import { describe, expect, it } from "vitest";
 
 const ROOT = join(__dirname, "../..");
@@ -26,9 +26,13 @@ function sha256(content: Buffer): string {
 // 下位ディレクトリも含め、画像ルートからの相対パス → 内容
 function actualImages(dir: string = IMAGE_DIR): Map<string, Buffer> {
   return new Map(
-    readdirSync(dir, { recursive: true, encoding: "utf8" })
-      .filter((file) => IMAGE_EXT.test(file))
-      .map((file) => [file, readFileSync(join(dir, file))])
+    readdirSync(dir, { recursive: true, withFileTypes: true })
+      .filter((entry) => !entry.isDirectory() && IMAGE_EXT.test(entry.name))
+      .map((entry) => {
+        const path = join(entry.parentPath, entry.name);
+        // 台帳はスラッシュ区切りで書くので、Windows の区切り文字を揃える
+        return [relative(dir, path).split(sep).join("/"), readFileSync(path)];
+      })
   );
 }
 
@@ -92,6 +96,8 @@ describe("docs/image-credits.md", () => {
       const top = Buffer.from("top");
       const nested = Buffer.from("nested");
       mkdirSync(join(dir, "sub"));
+      // 画像の拡張子を持つディレクトリは読み取り対象にしない
+      mkdirSync(join(dir, "sub/archive.jpg"));
       writeFileSync(join(dir, "same.jpg"), top);
       writeFileSync(join(dir, "sub/same.jpg"), nested);
       const actual = actualImages(dir);
