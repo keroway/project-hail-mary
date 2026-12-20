@@ -342,6 +342,19 @@ for (const { label, size } of VIEWPORTS) {
       });
     }
 
+    // ストーリー順のロック中は伏せ字と解放章の案内が出るため、「高め」でも検査する (#627)。
+    test(`/story/ ページに WCAG 2.2 AA の違反が無い（${label}コントラスト高め・未読了・ロック状態）`, async ({
+      page,
+    }) => {
+      await expectNoA11yViolations(page, "/story/", 0, {
+        storage: HIGH_CONTRAST_STORAGE,
+        prepare: async (p) => {
+          await expectHighContrast(p);
+          await expectStoryGateState(p, "locked");
+        },
+      });
+    });
+
     test(`表示設定パネルを開いた状態に WCAG 2.2 AA の違反が無い（${label}コントラスト高め）`, async ({
       page,
     }) => {
