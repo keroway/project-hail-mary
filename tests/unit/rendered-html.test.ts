@@ -289,6 +289,69 @@ describe("生成 HTML の固有名詞と任務の経緯のネタバレ露出", (
   });
 });
 
+// 404 は検索に載せず、通常ページだけを学習リソースとして出す（#633）。
+function robotsOf(html: string): string[] {
+  return [...html.matchAll(/<meta\b[^>]*>/g)].flatMap(([tag]) => {
+    const name = tag.match(/\bname="([^"]*)"/)?.[1];
+    const content = tag.match(/\bcontent="([^"]*)"/)?.[1];
+    return name === "robots" && content !== undefined ? [content] : [];
+  });
+}
+
+function webPageTypesOf(html: string): string[] {
+  const json = html.match(
+    /<script\b[^>]*type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/
+  )?.[1];
+  const graph: { "@type"?: string | string[]; "@id"?: string }[] = JSON.parse(
+    json ?? "{}"
+  )["@graph"];
+  const webPage = graph.find((node) => node["@id"]?.endsWith("#webpage"));
+  return [webPage?.["@type"] ?? []].flat();
+}
+
+describe("生成 HTML の検索向けメタ情報", () => {
+  it("404 は noindex, follow で、ページ型は WebPage だけ", () => {
+    const html = rendered.get("404") ?? "";
+    expect(robotsOf(html)).toEqual(["noindex, follow"]);
+    expect(webPageTypesOf(html)).toEqual(["WebPage"]);
+    expect(html).not.toContain("LearningResource");
+  });
+
+  it.each(Object.keys(PAGES).filter((page) => page !== "404"))(
+    "%s は noindex を出さず、WebPage と LearningResource の型を持つ",
+    (page) => {
+      const html = rendered.get(page) ?? "";
+      expect(robotsOf(html)).toEqual([]);
+      expect(webPageTypesOf(html)).toEqual(["WebPage", "LearningResource"]);
+    }
+  );
+
+  it("noindex の外れた 404 と noindex の付いた通常ページを検出する", () => {
+    const notFound = rendered.get("404") ?? "";
+    const normal = rendered.get("physics") ?? "";
+    const noindexTag = '<meta name="robots" content="noindex, follow">';
+    expect(notFound).toContain(noindexTag);
+
+    expect(robotsOf(notFound.replace(noindexTag, ""))).not.toEqual([
+      "noindex, follow",
+    ]);
+    expect(
+      robotsOf(normal.replace("</head>", `${noindexTag}</head>`))
+    ).not.toEqual([]);
+    const single = '"@type":"WebPage"';
+    const both = '"@type":["WebPage","LearningResource"]';
+    expect(notFound).toContain(single);
+    expect(normal).toContain(both);
+    expect(webPageTypesOf(notFound.replace(single, both))).not.toEqual([
+      "WebPage",
+    ]);
+    expect(webPageTypesOf(normal.replace(both, single))).not.toEqual([
+      "WebPage",
+      "LearningResource",
+    ]);
+  });
+});
+
 describe("描画されない条件分岐の回帰ケース", () => {
   it("定数 false の分岐はアンカーにも出典一覧にも数えない", () => {
     expect(anchorsOf(fixture).has("phase01")).toBe(false);
