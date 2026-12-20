@@ -50,6 +50,17 @@ import { PAGES } from "./pages";
 const WCAG_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 const STORAGE_KEY = "hailmary-chapter";
 
+/** 表示設定でコントラスト「高め」を選んだ状態で保存される値 (#622) */
+const HIGH_CONTRAST_STORAGE = {
+  "hailmary-ui-prefs": JSON.stringify({ contrast: "high" }),
+  "hailmary-onboarded": "true",
+};
+
+/** 「高め」が適用されないまま通常配色を解析して緑になるのを防ぐ (#622) */
+async function expectHighContrast(page: import("@playwright/test").Page) {
+  await expect(page.locator("html")).toHaveAttribute("data-contrast", "high");
+}
+
 /**
  * 第25章で全SpoilerGateが解放される（chapter.ts の MAX_CHAPTER=30）。
  * ここを設定しないと <template> 内の本文がDOMに展開されず、axeの検査対象から
@@ -314,6 +325,32 @@ for (const { label, size } of VIEWPORTS) {
         });
       });
     }
+
+    // コントラスト「高め」は専用の前景色・背景色を使うため、別に検査する (#622)。
+    for (const { path } of PAGES) {
+      test(`${path} ページに WCAG 2.2 AA の違反が無い（${label}コントラスト高め・全解放）`, async ({
+        page,
+      }) => {
+        await expectNoA11yViolations(page, path, FULL_UNLOCK_CHAPTER, {
+          storage: HIGH_CONTRAST_STORAGE,
+          prepare: async (p) => {
+            await expectHighContrast(p);
+            await expectAllGatesUnlocked(p, path);
+            if (path === "/story/") await expectStoryGateState(p, "unlocked");
+          },
+        });
+      });
+    }
+
+    test(`表示設定パネルを開いた状態に WCAG 2.2 AA の違反が無い（${label}コントラスト高め）`, async ({
+      page,
+    }) => {
+      await expectNoA11yViolations(page, "/physics/", 0, {
+        openPanel: true,
+        storage: HIGH_CONTRAST_STORAGE,
+        prepare: expectHighContrast,
+      });
+    });
 
     // 表示設定パネルを開いた状態 (全ページ共通UI) を検査する (#390)。
     test(`表示設定パネルを開いた状態に WCAG 2.2 AA の違反が無い（${label}物理ページ）`, async ({
