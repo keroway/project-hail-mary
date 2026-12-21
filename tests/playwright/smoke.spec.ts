@@ -1,6 +1,36 @@
+import { readdirSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 import { isExpectedMainDocument404 } from "./expected-console-error";
-import { PAGES } from "./pages";
+import { diffPaths, PAGES, pagePathsFromFiles } from "./pages";
+
+// src/pages に追加したページが PAGES(smoke・axe・サイトマップ検査の列挙元)から漏れるのを検出する (#636)
+test("src/pages の通常ページと PAGES のパスが一致する", () => {
+  const files = readdirSync("src/pages", { recursive: true }).map(String);
+  const diff = diffPaths(
+    PAGES.map((p) => p.path),
+    pagePathsFromFiles(files)
+  );
+  expect(diff).toEqual({ onlyInActual: [], onlyInExpected: [] });
+});
+
+test("パス集合の比較は片側だけのパスを差分として示す", () => {
+  expect(
+    pagePathsFromFiles([
+      "index.astro",
+      "404.astro",
+      "a.astro",
+      "guide.md",
+      "_draft.astro",
+      "_parts/x.astro",
+      "[slug].astro",
+      "notes.txt",
+    ])
+  ).toEqual(["/", "/a/", "/guide/"]);
+  expect(diffPaths(["/", "/x/"], ["/", "/y/"])).toEqual({
+    onlyInActual: ["/x/"],
+    onlyInExpected: ["/y/"],
+  });
+});
 
 for (const { path, h1 } of PAGES) {
   test(`${path} ページが正常に表示される`, async ({ page }) => {
