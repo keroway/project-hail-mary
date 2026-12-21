@@ -14,3 +14,31 @@ export const PAGES = [
   { path: "/math/", h1: /科学入門ガイド\s*—\s*数学編$/ },
   { path: "/notes/", h1: /科学入門ガイド\s*—\s*余談・コラム編$/ },
 ] as const;
+
+/**
+ * src/pages の通常ページ(.astro)を公開パスに変換する。404 は別途検査するため除く。
+ * index はルート、それ以外は末尾スラッシュ付き(例: physics.astro → /physics/)。
+ */
+export function pagePathsFromFiles(files: readonly string[]): string[] {
+  return files
+    .filter((f) => f.endsWith(".astro"))
+    .map((f) => f.slice(0, -".astro".length).split("\\").join("/"))
+    .filter((name) => name !== "404")
+    .map((name) =>
+      name === "index" ? "/" : `/${name.replace(/\/index$/, "")}/`
+    )
+    .sort();
+}
+
+/** 2 つのパス集合の差分。片側にだけあるパスを返す。 */
+export function diffPaths(
+  actual: readonly string[],
+  expected: readonly string[]
+): { onlyInActual: string[]; onlyInExpected: string[] } {
+  const a = new Set(actual);
+  const e = new Set(expected);
+  return {
+    onlyInActual: [...a].filter((p) => !e.has(p)).sort(),
+    onlyInExpected: [...e].filter((p) => !a.has(p)).sort(),
+  };
+}
