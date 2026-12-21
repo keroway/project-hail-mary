@@ -14,10 +14,18 @@ test("src/pages の通常ページと PAGES のパスが一致する", () => {
 });
 
 test("パス集合の比較は片側だけのパスを差分として示す", () => {
-  expect(pagePathsFromFiles(["index.astro", "404.astro", "a.astro"])).toEqual([
-    "/",
-    "/a/",
-  ]);
+  expect(
+    pagePathsFromFiles([
+      "index.astro",
+      "404.astro",
+      "a.astro",
+      "guide.md",
+      "_draft.astro",
+      "_parts/x.astro",
+      "[slug].astro",
+      "notes.txt",
+    ])
+  ).toEqual(["/", "/a/", "/guide/"]);
   expect(diffPaths(["/", "/x/"], ["/", "/y/"])).toEqual({
     onlyInActual: ["/x/"],
     onlyInExpected: ["/y/"],

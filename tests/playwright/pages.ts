@@ -16,13 +16,25 @@ export const PAGES = [
 ] as const;
 
 /**
- * src/pages の通常ページ(.astro)を公開パスに変換する。404 は別途検査するため除く。
+ * src/pages の静的ページ(.astro / .md)を公開パスに変換する。404 は別途検査するため除く。
  * index はルート、それ以外は末尾スラッシュ付き(例: physics.astro → /physics/)。
+ * Astro がルートにしない `_` 始まり・隠しファイル(.well-known を除く)と、動的ルート([param])は対象外。
  */
 export function pagePathsFromFiles(files: readonly string[]): string[] {
   return files
-    .filter((f) => f.endsWith(".astro"))
-    .map((f) => f.slice(0, -".astro".length).split("\\").join("/"))
+    .map((f) => f.split("\\").join("/"))
+    .filter((f) => /\.(astro|md)$/.test(f))
+    .map((f) => f.replace(/\.(astro|md)$/, ""))
+    .filter((name) =>
+      name
+        .split("/")
+        .every(
+          (seg) =>
+            !seg.startsWith("_") &&
+            !(seg.startsWith(".") && seg !== ".well-known") &&
+            !/[[\]]/.test(seg)
+        )
+    )
     .filter((name) => name !== "404")
     .map((name) =>
       name === "index" ? "/" : `/${name.replace(/\/index$/, "")}/`
