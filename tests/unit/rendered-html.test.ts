@@ -352,6 +352,62 @@ describe("生成 HTML の検索向けメタ情報", () => {
   });
 });
 
+// トップの教科カードの節数は固定の文字列なので、教科ページの節と照合する（#640）。
+const SECTION_ID_PREFIXES = {
+  physics: "phase",
+  chemistry: "chem",
+  biology: "bio",
+  math: "math",
+};
+
+// ゲート内を含む節の id（phaseNN など）の数。まとめ用の id なし div.phase は数えない。
+function sectionCounts(htmlOf: (page: string) => string) {
+  return Object.fromEntries(
+    Object.entries(SECTION_ID_PREFIXES).map(([page, prefix]) => {
+      const pattern = new RegExp(`^${prefix}\\d+$`);
+      const ids = [...htmlTags(htmlOf(page))]
+        .map(({ attrs }) => attrs.get("id") ?? "")
+        .filter((id) => pattern.test(id));
+      return [page, new Set(ids).size];
+    })
+  );
+}
+
+function cardCounts(html: string) {
+  return Object.fromEntries(
+    [
+      ...html.matchAll(
+        /<a\b[^>]*\bhref="\/(\w+)\/"[^>]*>(?:(?!<\/a>)[\s\S])*?class="subject-card-count"[^>]*>\s*(\d+) セクション/g
+      ),
+    ].map(([, page, count]) => [page, Number(count)])
+  );
+}
+
+describe("生成 HTML のトップの教科カード", () => {
+  const htmlOf = (page: string) => rendered.get(page) ?? "";
+
+  it("各カードのセクション数が教科ページの節の数と一致する", () => {
+    expect(cardCounts(htmlOf("index"))).toEqual(sectionCounts(htmlOf));
+  });
+
+  it("カードの数値か教科ページの節の片方だけが変われば不一致になる", () => {
+    const index = htmlOf("index");
+    const changedIndex = index.replace("7 セクション", "6 セクション");
+    expect(changedIndex).not.toBe(index);
+    expect(cardCounts(changedIndex)).not.toEqual(sectionCounts(htmlOf));
+
+    // ゲート内の節も数えていることを、phase05 を落として確かめる。
+    const physics = htmlOf("physics");
+    const changedPhysics = physics.replaceAll('id="phase05"', "");
+    expect(changedPhysics).not.toBe(physics);
+    expect(cardCounts(index)).not.toEqual(
+      sectionCounts((page) =>
+        page === "physics" ? changedPhysics : htmlOf(page)
+      )
+    );
+  });
+});
+
 describe("描画されない条件分岐の回帰ケース", () => {
   it("定数 false の分岐はアンカーにも出典一覧にも数えない", () => {
     expect(anchorsOf(fixture).has("phase01")).toBe(false);
