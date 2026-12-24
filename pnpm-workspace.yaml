@@ -55,6 +55,11 @@ overrides:
   # 無いため major を上げる (8 系は ESM-only)。2026-12-11 から main の osv-scan が失敗していた原因。
   # svgo と css-select の両方が css-what 8 系を要求する版になったら削除する。
   "css-what@<8.1.0": ">=8.1.0 <9"
+  # GHSA-42h4-gpjh-8xhf / GHSA-67qx-9g9r-35qr ほか計 6 件 (domutils <4.1.0, CVSS 7.5)。
+  # astro > svgo > css-select 経由 (画像最適化時の SVG 処理)。3.x に修正版が無いため 4 系へ上げる。
+  # css-select の既定アダプターは 4 系で動かないが、svgo は自前のアダプターを渡す (naze-site#178 と同じ対応)。
+  # svgo が domutils 4 系を使う css-select へ上がったら削除する。
+  "domutils@<4.1.0": ">=4.1.0 <5"
   # GHSA-rfgr-cjwv-66j6 (semver <7.8.6, CVSS 6.2)。@astrojs/check の言語サーバ経由 (型チェック時のみ)。
   # 依存元が 7.8.6 以上を要求したら削除する。
   "semver@>=7.0.0 <7.8.6": ">=7.8.6 <8"
