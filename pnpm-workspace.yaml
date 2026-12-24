@@ -11,7 +11,7 @@ allowBuilds:
   esbuild: true
   # git pre-commit フックを .git/hooks/ にインストールする (postinstall の prepare スクリプト)。
   lefthook: true
-  # wrangler が内部で使う Cloudflare Workers ランタイム。プラットフォーム別バイナリを取得する。
+  # cf が内部で使う Cloudflare Workers ランタイム。プラットフォーム別バイナリを取得する。
   workerd: true
 
 # osv-scanner が検出した脆弱性のうち、親パッケージの範囲指定に阻まれて上がらないものを
@@ -32,7 +32,7 @@ overrides:
   # advisory の影響範囲が 2026-08-08 に 3.3.16 まで拡大されたため追加。
   "nanoid@>=3.0.0 <3.3.17": ">=3.3.17 <4"
   # GHSA-4cwx-7wf7-3272 ほか計 5 件 (undici <7.29.0)、GHSA-3wwx-pv8p-q78v (undici <7.29.1)。
-  # wrangler のローカル実行ランタイム miniflare 経由 (デプロイ成果物には含まれない)。
+  # cf のローカル実行ランタイム miniflare 経由 (デプロイ成果物には含まれない)。
   # 2026-11 時点で 7.29.1 / 8.10.2 も脆弱 (各 8 件、GHSA-qrxm-fqhp-jwvm ほか) のため、
   # 7 系 (miniflare 経由) と 8 系 (astro > unifont 経由) を別々に 7.30.1 / 8.12.2 以上へ引き上げる (#379)。
   "undici@>=7.0.0 <7.30.1": ">=7.30.1 <8"
@@ -40,14 +40,14 @@ overrides:
   # GHSA-mcm9-63f2-9j32 ほか計 7 件 (devalue <5.9.3)。astro 経由 (SSG ビルド時のシリアライズ)。
   "devalue@<5.9.3": ">=5.9.3 <6"
   # GHSA-rgj7-g3m4-5g8c (sharp <0.35.4) — 直接依存は既に 0.35.4 だが、
-  # wrangler > miniflare が sharp@0.35.2 を厳密固定しているため引き上げる (#252)。
+  # cf > miniflare が sharp@0.35.2 を厳密固定しているため引き上げる (#252)。
   # 0.35.4 も GHSA-wq5f-xc86-pv6w (CVSS 8.9) の対象のため 0.35.5 へ引き上げ (#379)。
   "sharp@<0.35.5": ">=0.35.5 <0.36"
   # GHSA-4vpr-x523-8j87 / GHSA-w27v-7q3p-w38r (svgo <4.1.0)。astro > svgo 経由
   # (画像最適化時の SVG 処理)。astro の依存範囲 (^4.0.1) 自体は 4.1.0 も許可するが、
   # pnpm update だけでは transitive 依存が引き上がらなかったため override で固定する (#252)。
   "svgo@<4.1.0": ">=4.1.0"
-  # GHSA-37g9-w4hg-h9qr (ws <8.23.0, CVSS 7.5)。wrangler > miniflare 経由
+  # GHSA-37g9-w4hg-h9qr (ws <8.23.0, CVSS 7.5)。cf > miniflare 経由
   # (ローカル実行ランタイムのみ、デプロイ成果物には含まれない) (#456)。
   "ws@<8.23.0": ">=8.23.0 <9"
   # GHSA-2xp8-p559-r942 / GHSA-4x64-245j-54h4 / GHSA-9j36-46c5-8qff (css-what <8.1.0, CVSS 5.3)。

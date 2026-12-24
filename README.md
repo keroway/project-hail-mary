@@ -19,7 +19,7 @@
 - `Astro 7` — 静的サイトジェネレーター（`dist/` へ静的出力）
 - `TypeScript` — `astro check` による型チェック
 - `@astrojs/sitemap` — ビルド時に `sitemap-index.xml` を生成
-- `Cloudflare Workers Static Assets` — 静的配信（GitHub Actions から `wrangler deploy`）
+- `Cloudflare Workers Static Assets` — 静的配信（GitHub Actions から `cf deploy dist`）
 - `Node.js` `>=26`
 
 ## ディレクトリ構成
@@ -133,7 +133,7 @@ pnpm run dev
 2. **Typecheck** — `pnpm run check`（`astro check` による型チェック。`tsconfig.json` の `include` に従い `src/` と `tests/` の両方が対象）
 3. **Build** — `pnpm run build`
 4. **E2E Smoke Tests** — `pnpm run test:e2e`（Playwright、全ページ smoke + axe-core によるアクセシビリティ検査）
-5. **Preview Deploy** — `cloudflare/wrangler-action@v3` による Cloudflare Workers へのプレビューバージョンのアップロード（プレビュー URL を PR にコメント。必須チェックではない）
+5. **Preview Deploy** — `cf workers versions create` による Cloudflare Workers へのプレビューバージョンのアップロード（プレビュー URL を PR にコメント。必須チェックではない）
 
 Lint・Typecheck・Build・E2E Smoke Tests がブランチ保護の必須チェックです。
 
@@ -142,7 +142,7 @@ Lint・Typecheck・Build・E2E Smoke Tests がブランチ保護の必須チェ�
 `main` ブランチへ push すると GitHub Actions (`.github/workflows/deploy.yml`) が自動実行されます。
 
 1. `pnpm install --frozen-lockfile` → `pnpm run build` でビルド
-2. `cloudflare/wrangler-action@v3` が `wrangler deploy` で `dist/` を Cloudflare Workers にデプロイ
+2. `cf deploy dist` で `dist/` を Cloudflare Workers にデプロイ
 
 Cloudflare 側のビルド設定は不要です（ビルドは Actions 側で行います）。  
 必要な GitHub Secrets: `CLOUDFLARE_API_TOKEN` / `CLOUDFLARE_ACCOUNT_ID`（設定済み）。

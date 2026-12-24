@@ -10,7 +10,7 @@
 - **ビルド出力**: `dist/`
 - **本番URL**: <https://hailmary.keroway.com>
 - **本番ブランチ**: `main`（PR マージ → GitHub Actions → Cloudflare Workers 自動デプロイ）
-- **デプロイ方式**: GitHub Actions（`.github/workflows/deploy.yml`）で `wrangler deploy` を実行（設定は `wrangler.jsonc`）
+- **デプロイ方式**: GitHub Actions（`.github/workflows/deploy.yml`）で `cf deploy dist` を実行（設定は `cloudflare.config.ts`）
 - **リポジトリ公開設定**: public（Secret scanning / push protection / CodeQL を無料利用するため）
 
 ## リポジトリ構成
