@@ -50,9 +50,10 @@ Pages プロジェクトは、Workers での運用が安定するまで削除し
 ## Workers 内でのロールバック
 
 `cf` には `rollback` コマンドが無いので、戻したいバージョンを指定してデプロイを作る。
+バージョンの ID は、本番に配信した履歴（`deployments list`）から選ぶ。`versions list` には PR プレビューのバージョンも混ざるので使わない。
 
 ```bash
-pnpm exec cf workers versions list --worker project-hail-mary
+pnpm exec cf workers deployments list --worker project-hail-mary
 pnpm exec cf workers deployments create --worker project-hail-mary --strategy percentage \
   --versions '[{"version_id":"<戻したいバージョンの ID>","percentage":100}]' --dry-run
 ```
