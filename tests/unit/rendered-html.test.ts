@@ -1,3 +1,4 @@
+import { readdirSync } from "node:fs";
 import { experimental_AstroContainer as AstroContainer } from "astro/container";
 import { beforeAll, describe, expect, it } from "vitest";
 import { citations } from "../../src/data/citations";
@@ -9,6 +10,7 @@ import MathPage from "../../src/pages/math.astro";
 import Notes from "../../src/pages/notes.astro";
 import Physics from "../../src/pages/physics.astro";
 import Story from "../../src/pages/story.astro";
+import { diffPaths, pagePathsFromFiles } from "../playwright/pages";
 import FalseConditional from "./fixtures/FalseConditional.astro";
 import { MISSION_TERMS, PROPER_NOUN_TERMS } from "./spoiler-terms";
 
@@ -25,6 +27,16 @@ const PAGES = {
   physics: Physics,
   story: Story,
 };
+
+// PAGES に登録されていないページと、src/pages に無い登録を差分で返す（#649）。
+function pageListDiff(keys: string[], files: string[]) {
+  const toPath = (key: string) => (key === "index" ? "/" : `/${key}/`);
+  const notFound = files.includes("404.astro") ? [toPath("404")] : [];
+  return diffPaths(keys.map(toPath), [
+    ...pagePathsFromFiles(files),
+    ...notFound,
+  ]);
+}
 
 const TOKEN =
   /<!--[\s\S]*?-->|<(script|style)\b[\s\S]*?<\/\1\s*>|<\/(?:template|div)\s*>|<([A-Za-z][\w:-]*)((?:"[^"]*"|'[^']*'|[^"'>])*)>/g;
@@ -138,6 +150,32 @@ function storyLinks(html: string): string[] {
       : []
   );
 }
+
+describe("生成 HTML の検査対象ページ", () => {
+  it("src/pages の通常ページと 404 が PAGES と一致する", () => {
+    const files = readdirSync("src/pages", { recursive: true }).map(String);
+    expect(pageListDiff(Object.keys(PAGES), files)).toEqual({
+      onlyInActual: [],
+      onlyInExpected: [],
+    });
+  });
+
+  it("片側だけにあるページを差分として示す", () => {
+    expect(
+      pageListDiff(
+        ["404", "index", "removed"],
+        ["index.astro", "404.astro", "added.astro"]
+      )
+    ).toEqual({
+      onlyInActual: ["/removed/"],
+      onlyInExpected: ["/added/"],
+    });
+    expect(pageListDiff(["index"], ["index.astro", "404.astro"])).toEqual({
+      onlyInActual: [],
+      onlyInExpected: ["/404/"],
+    });
+  });
+});
 
 describe("生成 HTML のストーリー順リンク", () => {
   it("すべての遷移先アンカーがゲートの外に描画される", () => {
