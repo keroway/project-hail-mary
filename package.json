@@ -9,6 +9,7 @@
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
+    "deploy": "astro build && cf deploy dist",
     "check": "astro check",
     "lint": "biome ci",
     "format": "biome format --write .",
@@ -26,9 +27,9 @@
     "@axe-core/playwright": "^4.12.1",
     "@biomejs/biome": "2.6.9",
     "@playwright/test": "1.65.1",
+    "cf": "1.1.0",
     "lefthook": "2.2.4",
     "typescript": "5.9.3",
-    "vitest": "4.1.12",
-    "wrangler": "4.170.0"
+    "vitest": "4.1.12"
   }
 }
