@@ -130,13 +130,18 @@ beforeAll(async () => {
   fixture = await container.renderToString(FalseConditional);
 }, 60_000);
 
+// ストーリー順の各項目の遷移先。章条件付きの項目は data-original-href を見る。
+function storyLinks(html: string): string[] {
+  return [...htmlTags(html)].flatMap(({ attrs }) =>
+    attrs.get("class")?.split(/\s+/).includes("timeline-item")
+      ? [attrs.get("data-original-href") ?? attrs.get("href") ?? ""]
+      : []
+  );
+}
+
 describe("生成 HTML のストーリー順リンク", () => {
   it("すべての遷移先アンカーがゲートの外に描画される", () => {
-    const links: string[] = [];
-    for (const { attrs } of htmlTags(rendered.get("story") ?? "")) {
-      if (!attrs.get("class")?.split(/\s+/).includes("timeline-item")) continue;
-      links.push(attrs.get("data-original-href") ?? attrs.get("href") ?? "");
-    }
+    const links = storyLinks(rendered.get("story") ?? "");
     expect(links.length).toBeGreaterThan(0);
 
     const broken = links.filter((link) => {
@@ -360,16 +365,20 @@ const SECTION_ID_PREFIXES = {
   math: "math",
 };
 
-// ゲート内を含む節の id（phaseNN など）の数。まとめ用の id なし div.phase は数えない。
+// ゲート内を含む節の id（phaseNN など）。まとめ用の id なし div.phase は含まない。
+function sectionIds(htmlOf: (page: string) => string): [string, Set<string>][] {
+  return Object.entries(SECTION_ID_PREFIXES).map(([page, prefix]) => {
+    const pattern = new RegExp(`^${prefix}\\d+$`);
+    const ids = [...htmlTags(htmlOf(page))]
+      .map(({ attrs }) => attrs.get("id") ?? "")
+      .filter((id) => pattern.test(id));
+    return [page, new Set(ids)];
+  });
+}
+
 function sectionCounts(htmlOf: (page: string) => string) {
   return Object.fromEntries(
-    Object.entries(SECTION_ID_PREFIXES).map(([page, prefix]) => {
-      const pattern = new RegExp(`^${prefix}\\d+$`);
-      const ids = [...htmlTags(htmlOf(page))]
-        .map(({ attrs }) => attrs.get("id") ?? "")
-        .filter((id) => pattern.test(id));
-      return [page, new Set(ids).size];
-    })
+    sectionIds(htmlOf).map(([page, ids]) => [page, ids.size])
   );
 }
 
@@ -404,6 +413,36 @@ describe("生成 HTML のトップの教科カード", () => {
       sectionCounts((page) =>
         page === "physics" ? changedPhysics : htmlOf(page)
       )
+    );
+  });
+});
+
+// ストーリー順の項目は手書きなので、教科ページの節の抜けを照合する（#648）。
+// notes の節はストーリー順の対象外。
+describe("生成 HTML のストーリー順の網羅", () => {
+  const htmlOf = (page: string) => rendered.get(page) ?? "";
+  const sectionLinks = () =>
+    sectionIds(htmlOf)
+      .flatMap(([page, ids]) => [...ids].map((id) => `/${page}/#${id}`))
+      .sort();
+  const linkedSections = (story: string) =>
+    [...new Set(storyLinks(story))].sort();
+
+  it("教科ページの全節がストーリー順の遷移先と一致する", () => {
+    expect(linkedSections(htmlOf("story"))).toEqual(sectionLinks());
+  });
+
+  it.each([
+    ["章条件なし", "/physics/#phase01"],
+    ["章条件付き", "/biology/#bio03"],
+  ])("%sの項目が1件欠ければ検出する", (_, target) => {
+    const story = htmlOf("story");
+    const broken = story.replace(/<a\b[^>]*>[\s\S]*?<\/a>/g, (link) =>
+      link.includes(`href="${target}"`) ? "" : link
+    );
+    expect(broken).not.toBe(story);
+    expect(linkedSections(broken)).toEqual(
+      sectionLinks().filter((link) => link !== target)
     );
   });
 });
