@@ -4,5 +4,11 @@
     "noUnusedLocals": true,
     "noUnusedParameters": true
   },
-  "include": [".astro/types.d.ts", "src", "tests"]
+  "include": [
+    ".astro/types.d.ts",
+    "src",
+    "tests",
+    "playwright.config.ts",
+    "vitest.config.ts"
+  ]
 }

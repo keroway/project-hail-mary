@@ -16,3 +16,8 @@ allow_merge: true
 # Codex による非対話 issue 実装を許可しない。ローカル clone に .wrangler/ 等の資格情報が
 # 置かれうるため(agent-assets#371)。資格情報を Codex 用 checkout から分離できたら true にする。
 allow_codex_implementation: false
+
+# osv-scan が main で落ちたとき、推移依存の脆弱性を最小の修正版へ上げる PR を
+# ci-triage の前段で自動作成する（agent-assets#478）。PR のマージは人間が行う。
+# pnpm-workspace.yaml の overrides に既にあるパッケージは自動では触らず、人間に回る。
+auto_fix_transitive_dependency: true
