@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join, matchesGlob } from "node:path";
 import { describe, expect, it } from "vitest";
+import cloudflareConfig from "../../cloudflare.config";
 
 const WORKFLOWS_DIR = join(__dirname, "../../.github/workflows");
 
@@ -136,6 +137,18 @@ describe.each(PINNED_ACTIONS)("%s のバージョンピン", (action) => {
     const ciShas = extractActionPins("ci.yml", action);
     const deployShas = extractActionPins("deploy.yml", action);
     expect(deployShas).toEqual(ciShas);
+  });
+});
+
+// 本番の公開設定は astro build / preview に使われないため、ここで値を固定する (#645)。
+it("cloudflare.config.ts の 404 処理と公開先の設定を保つ", () => {
+  expect(cloudflareConfig).toMatchObject({
+    worker: {
+      workersDev: false,
+      previewUrls: true,
+      domains: ["hailmary.keroway.com"],
+      assets: { notFoundHandling: "404-page" },
+    },
   });
 });
 
