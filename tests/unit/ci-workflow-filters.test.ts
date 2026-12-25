@@ -5,7 +5,7 @@ import cloudflareConfig from "../../cloudflare.config";
 
 const WORKFLOWS_DIR = join(__dirname, "../../.github/workflows");
 
-// 依存インストールに関わる設定ファイルが ci.yml / deploy.yml の `code` filter に
+// 依存インストールに関わる設定ファイルが ci.yml の `code` filter に
 // 含まれていることを機械的に検証する（#236 と同種の漏れの再発防止）。
 const DEPENDENCY_FILES = [
   "package.json",
@@ -34,8 +34,8 @@ function extractCodeFilterPatterns(workflowFile: string): string[] {
   return extractFilterPatterns(workflowFile, "code");
 }
 
-describe.each(["ci.yml", "deploy.yml"])("%s の code filter", (workflowFile) => {
-  const patterns = extractCodeFilterPatterns(workflowFile);
+describe("ci.yml の code filter", () => {
+  const patterns = extractCodeFilterPatterns("ci.yml");
 
   it.each(DEPENDENCY_FILES)("%s を対象に含む", (file) => {
     expect(patterns).toContain(file);
@@ -60,14 +60,13 @@ it("lefthook.yml の pre-push build glob は ci.yml の code filter と一致す
   expect(new Set(lefthookPatterns)).toEqual(new Set(ciPatterns));
 });
 
-// deploy.yml のコメントは「ci.yml の changes job と揃えている」と明記しているが、
-// これまで ci.yml 側だけにパスを追加して deploy.yml への反映を忘れる漏れが
-// 複数回発生していた（#210, #216 → #255 で発覚）。パターン集合全体の一致を
-// 機械的に検証し、同種の乖離を再発防止する。
-it("deploy.yml の code filter は ci.yml の code filter と完全に一致する", () => {
-  const ciPatterns = extractCodeFilterPatterns("ci.yml");
-  const deployPatterns = extractCodeFilterPatterns("deploy.yml");
-  expect(new Set(deployPatterns)).toEqual(new Set(ciPatterns));
+// 差分判定で deploy を skip すると、打ち切り・失敗した実行のコード変更が
+// 次の文書だけの push で取り残される (#561)。main への push では常にデプロイする。
+it("deploy.yml は実行中のデプロイを打ち切らず、変更パスで skip しない", () => {
+  const source = readFileSync(join(WORKFLOWS_DIR, "deploy.yml"), "utf8");
+  expect(source).toMatch(/^ {2}cancel-in-progress: false$/m);
+  expect(source).not.toMatch(/^\s+(?:- )?(?:if|needs|paths|paths-ignore):/m);
+  expect(source).not.toContain("paths-filter");
 });
 
 // ci.yml と deploy.yml は actions/checkout・pnpm/action-setup・

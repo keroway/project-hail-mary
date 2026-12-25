@@ -78,7 +78,7 @@ tests/
     ├── expected-console-error.test.ts # 404 smoke の除外がメイン文書の 404 応答だけに限られることを検証
     ├── scroll-mascot.test.ts   # initScrollMascot の再初期化時リスナー解除
     ├── scroll-hero-observer.test.ts # 表示設定変更時の画像用 Observer 再追従（本体/別タブ同期の両経路）
-    ├── ci-workflow-filters.test.ts  # ci.yml/deploy.yml の変更検知フィルタ検証
+    ├── ci-workflow-filters.test.ts  # ci.yml の変更検知フィルタと deploy.yml の常時デプロイを検証
     ├── tsconfig-unused-detection.test.ts # tsconfig.json の noUnusedLocals/noUnusedParameters 検証
     ├── a11y-wcag-tags.test.ts  # a11y.spec.ts の WCAG_TAGS が axe の A/AA 系ルールを取りこぼさないことを検証
     ├── image-credits-sync.test.ts # src/assets/images の全画像が docs/image-credits.md に記載されていることを検証
