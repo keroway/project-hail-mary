@@ -65,7 +65,7 @@ it("lefthook.yml の pre-push build glob は ci.yml の code filter と一致す
 it("deploy.yml は実行中のデプロイを打ち切らず、変更パスで skip しない", () => {
   const source = readFileSync(join(WORKFLOWS_DIR, "deploy.yml"), "utf8");
   expect(source).toMatch(/^ {2}cancel-in-progress: false$/m);
-  expect(source).not.toMatch(/^\s+(if|needs|paths|paths-ignore):/m);
+  expect(source).not.toMatch(/^\s+(?:- )?(?:if|needs|paths|paths-ignore):/m);
   expect(source).not.toContain("paths-filter");
 });
 
