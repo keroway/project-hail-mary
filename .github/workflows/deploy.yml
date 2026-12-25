@@ -6,56 +6,14 @@ on:
 
 concurrency:
   group: deploy-${{ github.ref }}
-  cancel-in-progress: true
+  # 実行中の本番デプロイは打ち切らない (#561)。
+  cancel-in-progress: false
 
 jobs:
-  # main へのマージがドキュメントのみ（README.md, CLAUDE.md, .claude/**, *.md 等）の変更かどうかを
-  # 判定する。コードとみなすパスの基準は ci.yml の `changes` job と揃えている
-  # （tests/unit/ci-workflow-filters.test.ts で両ファイルのパターン集合一致を検証）。
-  changes:
-    name: Detect changes
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    permissions:
-      contents: read
-    outputs:
-      code: ${{ steps.filter.outputs.code }}
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-        with:
-          persist-credentials: false
-          fetch-depth: 0
-
-      - name: Filter changed paths
-        id: filter
-        uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
-        with:
-          base: ${{ github.event.before }}
-          filters: |
-            code:
-              - 'src/**'
-              - 'public/**'
-              - 'astro.config.*'
-              - 'package.json'
-              - 'pnpm-lock.yaml'
-              - 'pnpm-workspace.yaml'
-              - 'tsconfig.json'
-              - 'cloudflare.config.ts'
-              - 'biome.json'
-              - 'biome.jsonc'
-              - 'playwright.config.*'
-              - 'tests/**'
-              - 'vitest.config.*'
-              - '_typos.toml'
-              - '.github/workflows/**'
-              - 'justfile'
-              - 'lefthook.yml'
-              - 'mise.toml'
-
+  # 変更パスによる skip はしない。push の差分だけで判定すると、前の実行が失敗したり
+  # 待機中に後続へ置き換わったりしたとき、未デプロイのコード変更が残る (#561)。
   deploy:
     name: Deploy
-    needs: [changes]
-    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
