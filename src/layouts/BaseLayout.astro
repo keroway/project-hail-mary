@@ -390,7 +390,8 @@ const pageTransition = {
     const nextOpen = panel.hidden;
     panel.hidden = !nextOpen;
     toggle.setAttribute('aria-expanded', String(nextOpen));
-    // 開いたらパネル内へフォーカスを移す（WCAG 2.4.3）。Tab 循環は keydown で担保。
+    // 開いたらパネル内へフォーカスを移す（WCAG 2.4.3）。非モーダルのため Tab は閉じ込めず、
+    // フォーカスがツール領域の外へ出たら focusout で閉じる。
     if (nextOpen) getPanelOptionButtons()[0]?.focus();
   }
 
