@@ -500,4 +500,83 @@ test.describe("SpoilerGate: 読了章に応じたネタバレロックの開閉"
       )
     ).toBe("0");
   });
+
+  const boundaries = [
+    { chapter: 8, mid: false, late: false },
+    { chapter: 9, mid: true, late: false },
+    { chapter: 24, mid: true, late: false },
+    { chapter: 25, mid: true, late: true },
+  ];
+
+  for (const { chapter, mid, late } of boundaries) {
+    const state = `9章ゲート${mid ? "解放" : "ロック"}・25章ゲート${late ? "解放" : "ロック"}`;
+
+    test(`第${chapter}章の物理ページは${state}（#661）`, async ({ page }) => {
+      await setChapter(page, chapter);
+      await page.goto("/physics/");
+      // ロック状態は静的HTMLの初期値と同じなので、ゲート判定の実行後に検査する
+      await expect(page.locator("#nav-chapter-status")).toHaveText(
+        `第${chapter}章まで`
+      );
+
+      for (const [id, unlocked] of [
+        ["#phase05", mid],
+        ["#phase06", late],
+      ] as const) {
+        const gate = page.locator(id);
+        const title = gate.locator(".phase-title");
+        if (unlocked) {
+          await expect(gate).toHaveClass(/is-unlocked/);
+          await expect(title).toBeVisible();
+        } else {
+          await expect(gate).not.toHaveClass(/is-unlocked/);
+          await expect(title).toHaveCount(0);
+        }
+      }
+    });
+
+    test(`第${chapter}章のstoryページは${state}（#661）`, async ({ page }) => {
+      await setChapter(page, chapter);
+      await page.goto("/story/");
+      await expect(page.locator("#nav-chapter-status")).toHaveText(
+        `第${chapter}章まで`
+      );
+
+      for (const act of [
+        {
+          id: "#act3",
+          min: 9,
+          count: 4,
+          heading: "ロッキーとの出会い",
+          unlocked: mid,
+        },
+        {
+          id: "#act4",
+          min: 25,
+          count: 2,
+          heading: "終盤の決断",
+          unlocked: late,
+        },
+      ]) {
+        await expect(page.locator(`${act.id} .act-title`)).toHaveText(
+          act.unlocked ? act.heading : "???"
+        );
+
+        const items = page.locator(
+          `.timeline-item[data-min-chapter="${act.min}"]`
+        );
+        await expect(items).toHaveCount(act.count);
+        for (const item of await items.all()) {
+          const title = item.locator(".tl-title");
+          if (act.unlocked) {
+            await expect(item).toHaveAttribute("href", /.+/);
+            await expect(title).not.toHaveText("???");
+          } else {
+            await expect(item).not.toHaveAttribute("href", /.*/);
+            await expect(title).toHaveText("???");
+          }
+        }
+      }
+    });
+  }
 });
