@@ -2,7 +2,15 @@ import { readFileSync } from "node:fs";
 import { stripTypeScriptTypes } from "node:module";
 import { join } from "node:path";
 import vm from "node:vm";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import {
+  compactLabel,
+  readChapter,
+  STORAGE_KEY,
+  statusLabel,
+  syncChapterFromStorage,
+  updateNavIndicator,
+} from "../../src/scripts/chapter";
 
 // 表示設定パネルで「動き」を切り替えても initScrollReveal が再実行されず、
 // モバイル向け画像用 Observer(heroEnterObserver / heroLeaveObserver)が
@@ -417,6 +425,194 @@ describe("別タブの章変更で解放された画像とスクロール監視(
     unlockViaStorage(9);
 
     expect(activeHeroObserverCount()).toBe(2);
+  });
+});
+
+// 別タブで localStorage.clear() すると storage イベントの key は null になる(#673)。
+// BaseLayout と index.astro の両ハンドラーを実ソースから登録し、読了章と表示設定が
+// 既定値へ戻ることを検証する。章の読み書きは実物の chapter.ts を使う。
+function extractIndexChapterSync(): string {
+  const source = readFileSync(
+    join(__dirname, "../../src/pages/index.astro"),
+    "utf-8"
+  );
+  return [
+    ["  function updateCompactBar(", "  // 保存失敗環境でも"],
+    [
+      "  if (!window.__hailMaryIndexChapterBindings)",
+      "  initPage();\n  document",
+    ],
+  ]
+    .map(([from, to]) => {
+      const start = source.indexOf(from);
+      const end = source.indexOf(to, start);
+      if (start === -1 || end === -1) {
+        throw new Error("抽出対象マーカーが見つかりません");
+      }
+      return source.slice(start, end);
+    })
+    .join("\n");
+}
+
+function createStorageClearContext() {
+  const store = new Map<string, string>([
+    [STORAGE_KEY, "9"],
+    [
+      "hailmary-ui-prefs",
+      JSON.stringify({
+        fontScale: "large",
+        diagramScale: "large",
+        contrast: "high",
+        motion: "reduced",
+        motionSource: "explicit",
+      }),
+    ],
+  ]);
+  const storageHandlers: Array<(event: { key: string | null }) => void> = [];
+  const gateClasses = new Set<string>();
+  const gate = {
+    dataset: { minChapter: "9" },
+    classList: {
+      toggle(name: string, on: boolean) {
+        if (on) gateClasses.add(name);
+        else gateClasses.delete(name);
+      },
+    },
+    querySelector: () => null,
+  };
+  const elements: Record<string, { textContent: string; value: string }> = {};
+  for (const id of [
+    "nav-chapter-status",
+    "cc-text",
+    "chapter-range",
+    "chapter-number",
+    "cs-status-text",
+  ]) {
+    elements[id] = Object.assign(
+      { textContent: "", value: "" },
+      { setAttribute() {} }
+    );
+  }
+  const dataset: Record<string, string> = {};
+  const localStorage = {
+    getItem: (key: string) => store.get(key) ?? null,
+    setItem: (key: string, value: string) => void store.set(key, value),
+  };
+  const document = {
+    documentElement: { dataset },
+    getElementById: (id: string) => elements[id] ?? null,
+    querySelector: () => null,
+    querySelectorAll: (selector: string) =>
+      selector === ".spoiler-gate" ? [gate] : [],
+    addEventListener: () => {},
+  };
+  vi.stubGlobal("localStorage", localStorage);
+  vi.stubGlobal("document", document);
+  syncChapterFromStorage();
+
+  const context = vm.createContext({
+    STORAGE_KEY,
+    readChapter,
+    getChapter: readChapter,
+    updateNavIndicator,
+    syncChapterFromStorage,
+    compactLabel,
+    statusLabel,
+    IntersectionObserver: class {
+      observe() {}
+      disconnect() {}
+    },
+    navigator: { maxTouchPoints: 0 },
+    localStorage,
+    document,
+    window: {
+      matchMedia: () => ({ matches: false }),
+      addEventListener: (
+        type: string,
+        fn: (event: { key: string | null }) => void
+      ) => {
+        if (type === "storage") storageHandlers.push(fn);
+      },
+      removeEventListener: () => {},
+    },
+    requestAnimationFrame: () => 1,
+    cancelAnimationFrame: () => {},
+  });
+
+  vm.runInContext(
+    stripTypeScriptTypes(extractUiPrefsAndScrollReveal()),
+    context
+  );
+  vm.runInContext(stripTypeScriptTypes(extractIndexChapterSync()), context);
+  vm.runInContext(
+    "applyUiPrefs(); applySpoilerGates(); updateCompactBar(getChapter()); updateDialogUI(getChapter());",
+    context
+  );
+
+  function emitStorage(key: string | null) {
+    for (const handler of storageHandlers) handler({ key });
+  }
+
+  function snapshot() {
+    return {
+      unlocked: gateClasses.has("is-unlocked"),
+      nav: elements["nav-chapter-status"].textContent,
+      compact: elements["cc-text"].textContent,
+      range: elements["chapter-range"].value,
+      number: elements["chapter-number"].value,
+      status: elements["cs-status-text"].textContent,
+      prefs: { ...dataset },
+    };
+  }
+
+  return { store, emitStorage, snapshot };
+}
+
+describe("別タブでの保存データ全消去(storage イベントの key が null)(#673)", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  const before = {
+    unlocked: true,
+    nav: "第9章まで",
+    compact: "第9章まで",
+    range: "9",
+    number: "9",
+    status: statusLabel(9),
+    prefs: {
+      fontScale: "large",
+      diagramScale: "large",
+      contrast: "high",
+      motion: "reduced",
+    },
+  };
+
+  it("本文を再ロックし、読了章表示と表示設定を既定値へ戻す", () => {
+    const { store, emitStorage, snapshot } = createStorageClearContext();
+    expect(snapshot()).toEqual(before);
+
+    store.clear();
+    emitStorage(null);
+
+    expect(snapshot()).toEqual({
+      unlocked: false,
+      nav: "未読",
+      compact: "まだ読んでいない",
+      range: "0",
+      number: "0",
+      status: statusLabel(0),
+      prefs: {},
+    });
+  });
+
+  it("無関係なキーの storage イベントでは同期しない", () => {
+    const { store, emitStorage, snapshot } = createStorageClearContext();
+
+    store.clear();
+    emitStorage("unrelated-key");
+
+    expect(snapshot()).toEqual(before);
   });
 });
 
