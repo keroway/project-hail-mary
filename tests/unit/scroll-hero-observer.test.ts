@@ -616,6 +616,78 @@ describe("別タブでの保存データ全消去(storage イベントの key �
   });
 });
 
+// 表示設定パネルは非モーダルで、クリックを伴わないフォーカス移動では focusout が
+// 閉鎖を担う(#674)。実ソースから登録した focusout ハンドラーを呼んで検証する。
+function createFocusOutContext() {
+  const focusOutHandlers: Array<(event: { relatedTarget: unknown }) => void> =
+    [];
+  class Node {}
+  const inside = new Node();
+  const outside = new Node();
+  const attributes = new Map<string, string>([["aria-expanded", "true"]]);
+  const panel = { hidden: false };
+  const toggle = {
+    setAttribute: (name: string, value: string) =>
+      void attributes.set(name, value),
+    focus: vi.fn(),
+  };
+  const tools = { contains: (node: unknown) => node === inside };
+
+  const context = vm.createContext({
+    Node,
+    window: { addEventListener: () => {} },
+    document: {
+      getElementById: (id: string) =>
+        id === "accessibility-panel"
+          ? panel
+          : id === "accessibility-toggle"
+            ? toggle
+            : null,
+      querySelector: (selector: string) =>
+        selector === ".accessibility-tools" ? tools : null,
+      addEventListener: (
+        type: string,
+        fn: (event: { relatedTarget: unknown }) => void
+      ) => {
+        if (type === "focusout") focusOutHandlers.push(fn);
+      },
+    },
+  });
+
+  vm.runInContext(
+    stripTypeScriptTypes(extractUiPrefsAndScrollReveal()),
+    context
+  );
+
+  function moveFocusTo(relatedTarget: unknown) {
+    for (const handler of focusOutHandlers) handler({ relatedTarget });
+  }
+
+  return { inside, outside, panel, toggle, attributes, moveFocusTo };
+}
+
+describe("表示設定パネルのフォーカス移動による自動閉鎖(#674)", () => {
+  it("ツール領域内への移動では開いたままになる", () => {
+    const { inside, panel, attributes, moveFocusTo } = createFocusOutContext();
+
+    moveFocusTo(inside);
+
+    expect(panel.hidden).toBe(false);
+    expect(attributes.get("aria-expanded")).toBe("true");
+  });
+
+  it("ツール領域外への移動では閉じ、トグルへフォーカスを奪い戻さない", () => {
+    const { outside, panel, toggle, attributes, moveFocusTo } =
+      createFocusOutContext();
+
+    moveFocusTo(outside);
+
+    expect(panel.hidden).toBe(true);
+    expect(attributes.get("aria-expanded")).toBe("false");
+    expect(toggle.focus).not.toHaveBeenCalled();
+  });
+});
+
 // モバイル画像強調で、退域側だけ抜けて戻ると is-in-view が復帰しなかった（#454）。
 // 入域は IntersectionObserver が交差の「変化」を通知した時だけ反映されるため、
 // 入域領域が退域領域からはみ出すと、退域側だけ抜けて戻った際に再入域の通知が来ない。
