@@ -355,6 +355,21 @@ for (const { label, size } of VIEWPORTS) {
       });
     });
 
+    // ゲートのあるページのロック案内も「高め」では別の配色になるため、未読了で検査する (#657)。
+    for (const { path } of PAGES.filter((p) => EXPECTED_GATE_COUNTS[p.path])) {
+      test(`${path} ページに WCAG 2.2 AA の違反が無い（${label}コントラスト高め・未読了・ロック状態）`, async ({
+        page,
+      }) => {
+        await expectNoA11yViolations(page, path, 0, {
+          storage: HIGH_CONTRAST_STORAGE,
+          prepare: async (p) => {
+            await expectHighContrast(p);
+            await expectAllGatesLocked(p, path);
+          },
+        });
+      });
+    }
+
     test(`表示設定パネルを開いた状態に WCAG 2.2 AA の違反が無い（${label}コントラスト高め）`, async ({
       page,
     }) => {
