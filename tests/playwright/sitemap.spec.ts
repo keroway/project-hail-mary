@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 import { PAGES } from "./pages";
 
 /**
@@ -8,8 +8,40 @@ import { PAGES } from "./pages";
  */
 const PRODUCTION_ORIGIN = "https://hailmary.keroway.com";
 
-const locsOf = (xml: string): string[] =>
-  [...xml.matchAll(/<loc>\s*([^<\s]+)\s*<\/loc>/g)].map((m) => m[1]);
+const SITEMAP_KINDS = {
+  sitemapindex: "sitemap",
+  urlset: "url",
+} as const;
+
+/**
+ * ルート直下の各要素(sitemap / url)の直下にある loc だけを返す (#656)。
+ * 正規表現ではコメント内の loc も数えるため、ブラウザの XML パーサで構造を読む。
+ */
+const locsOf = (
+  page: Page,
+  xml: string,
+  rootName: keyof typeof SITEMAP_KINDS
+): Promise<string[]> =>
+  page.evaluate(
+    ({ xml, rootName, entryName }) => {
+      const doc = new DOMParser().parseFromString(xml, "application/xml");
+      if (doc.getElementsByTagName("parsererror").length > 0) {
+        throw new Error("XML として解析できない");
+      }
+      const root = doc.documentElement;
+      if (root.localName !== rootName) {
+        throw new Error(
+          `ルート要素が ${rootName} ではなく ${root.localName} である`
+        );
+      }
+      const childrenNamed = (parent: Element, name: string) =>
+        [...parent.children].filter((el) => el.localName === name);
+      return childrenNamed(root, entryName)
+        .flatMap((entry) => childrenNamed(entry, "loc"))
+        .map((loc) => loc.textContent?.trim() ?? "");
+    },
+    { xml, rootName, entryName: SITEMAP_KINDS[rootName] }
+  );
 
 const toLocalPath = (url: string): string => {
   expect(
@@ -20,6 +52,7 @@ const toLocalPath = (url: string): string => {
 };
 
 test("robots.txt の Sitemap が本番オリジンの sitemap-index.xml を指し、配下に公開ページが揃う", async ({
+  page,
   request,
 }) => {
   const robots = await request.get("/robots.txt");
@@ -32,14 +65,14 @@ test("robots.txt の Sitemap が本番オリジンの sitemap-index.xml を指�
 
   const index = await request.get(toLocalPath(sitemapUrls[0]));
   expect(index.status()).toBe(200);
-  const childUrls = locsOf(await index.text());
+  const childUrls = await locsOf(page, await index.text(), "sitemapindex");
   expect(childUrls.length).toBeGreaterThan(0);
 
   const pageLocs: string[] = [];
   for (const childUrl of childUrls) {
     const child = await request.get(toLocalPath(childUrl));
     expect(child.status(), `子サイトマップ ${childUrl}`).toBe(200);
-    pageLocs.push(...locsOf(await child.text()));
+    pageLocs.push(...(await locsOf(page, await child.text(), "urlset")));
   }
 
   for (const { path } of PAGES) {
@@ -47,4 +80,45 @@ test("robots.txt の Sitemap が本番オリジンの sitemap-index.xml を指�
       `${PRODUCTION_ORIGIN}${path}`
     );
   }
+});
+
+const xmlOf = (root: string, body: string): string =>
+  `<?xml version="1.0" encoding="UTF-8"?><${root} xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${body}</${root}>`;
+
+const entryOf = (name: string, url: string): string =>
+  `<${name}><loc>${url}</loc></${name}>`;
+
+const pageUrls = PAGES.map(({ path }) => `${PRODUCTION_ORIGIN}${path}`);
+
+test("サイトマップ抽出は url 直下の loc を全件集める", async ({ page }) => {
+  const xml = xmlOf(
+    "urlset",
+    pageUrls.map((url) => entryOf("url", url)).join("")
+  );
+
+  expect(await locsOf(page, xml, "urlset")).toEqual(pageUrls);
+});
+
+test("サイトマップ抽出は XML コメント内の loc を数えない", async ({ page }) => {
+  const missing = `${PRODUCTION_ORIGIN}/notes/`;
+  const urlset = xmlOf(
+    "urlset",
+    pageUrls
+      .map((url) =>
+        url === missing
+          ? `<!-- ${entryOf("url", url)} -->`
+          : entryOf("url", url)
+      )
+      .join("")
+  );
+  const child = `${PRODUCTION_ORIGIN}/sitemap-0.xml`;
+  const index = xmlOf(
+    "sitemapindex",
+    `${entryOf("sitemap", child)}<!-- ${entryOf("sitemap", `${PRODUCTION_ORIGIN}/sitemap-1.xml`)} -->`
+  );
+
+  expect(await locsOf(page, urlset, "urlset")).toEqual(
+    pageUrls.filter((url) => url !== missing)
+  );
+  expect(await locsOf(page, index, "sitemapindex")).toEqual([child]);
 });
