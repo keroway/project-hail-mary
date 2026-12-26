@@ -1,5 +1,6 @@
 import { readdirSync } from "node:fs";
 import { experimental_AstroContainer as AstroContainer } from "astro/container";
+import sharp from "sharp";
 import { beforeAll, describe, expect, it } from "vitest";
 import { citations } from "../../src/data/citations";
 import NotFound from "../../src/pages/404.astro";
@@ -330,6 +331,97 @@ describe("生成 HTML の固有名詞と任務の経緯のネタバレ露出", (
     const html = '<span> data-encoded-title="a"</span>';
     expect(lockedHtmlOf(html)).toBe(html);
   });
+});
+
+// 共有カードの画像参照と public/ の実ファイルを照合する（#665）。
+const SHARE_IMAGE = {
+  url: "https://example.com/og-image.png",
+  type: "image/png",
+  width: 1200,
+  height: 630,
+};
+
+async function shareImageProblems(
+  html: string,
+  readImage: (path: string) => string | Buffer = (path) => `public${path}`
+): Promise<string[]> {
+  const metas = new Map<string, string>();
+  for (const { name, attrs } of htmlTags(html)) {
+    const key = attrs.get("property") ?? attrs.get("name");
+    if (name === "meta" && key) metas.set(key, attrs.get("content") ?? "");
+  }
+
+  const problems = Object.entries({
+    "og:image": SHARE_IMAGE.url,
+    "og:image:type": SHARE_IMAGE.type,
+    "og:image:width": String(SHARE_IMAGE.width),
+    "og:image:height": String(SHARE_IMAGE.height),
+    "twitter:card": "summary_large_image",
+    "twitter:image": SHARE_IMAGE.url,
+  }).flatMap(([key, expected]) =>
+    metas.get(key) === expected ? [] : [`${key}: ${metas.get(key)}`]
+  );
+
+  for (const key of ["og:image", "twitter:image"]) {
+    const url = metas.get(key);
+    if (!url) continue;
+    // 解析できない URL も例外にせず、問題として残す。
+    const path = URL.canParse(url) ? new URL(url).pathname : undefined;
+    if (path === undefined) {
+      problems.push(`${key} の URL を解析できない: ${url}`);
+      continue;
+    }
+    try {
+      const { format, width, height } = await sharp(readImage(path)).metadata();
+      const actual = `${format} ${width}x${height}`;
+      if (actual !== `png ${SHARE_IMAGE.width}x${SHARE_IMAGE.height}`) {
+        problems.push(`${key} の実ファイル: ${actual}`);
+      }
+    } catch {
+      problems.push(`${key} の実ファイルを読めない: ${path}`);
+    }
+  }
+  return problems;
+}
+
+describe("生成 HTML の共有カード画像", () => {
+  it.each(Object.keys(PAGES).filter((page) => page !== "404"))(
+    "%s の画像参照とカード種別が public の実ファイルと一致する",
+    async (page) => {
+      expect(await shareImageProblems(rendered.get(page) ?? "")).toEqual([]);
+    }
+  );
+
+  it("参照先の不一致とファイル欠落を検出する", async () => {
+    const html = rendered.get("physics") ?? "";
+    const broken = html.replaceAll("/og-image.png", "/missing.png");
+    expect(broken).not.toBe(html);
+    expect(await shareImageProblems(broken)).toEqual([
+      "og:image: https://example.com/missing.png",
+      "twitter:image: https://example.com/missing.png",
+      "og:image の実ファイルを読めない: /missing.png",
+      "twitter:image の実ファイルを読めない: /missing.png",
+    ]);
+  });
+
+  it.each([
+    ["寸法", { width: 1200, height: 600 }, "png", "png 1200x600"],
+    ["形式", { width: 1200, height: 630 }, "jpeg", "jpeg 1200x630"],
+  ] as const)(
+    "実ファイルの%s違いを検出する",
+    async (_, size, format, actual) => {
+      const image = await sharp({
+        create: { ...size, channels: 3, background: "black" },
+      })
+        .toFormat(format)
+        .toBuffer();
+      const html = rendered.get("physics") ?? "";
+      expect(await shareImageProblems(html, () => image)).toEqual([
+        `og:image の実ファイル: ${actual}`,
+        `twitter:image の実ファイル: ${actual}`,
+      ]);
+    }
+  );
 });
 
 // 404 は検索に載せず、通常ページだけを学習リソースとして出す（#633）。
