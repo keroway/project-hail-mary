@@ -85,7 +85,7 @@ project-hail-mary/
 │       ├── astro-tags.ts           # .astro の描画対象タグを読む共通ヘルパー
 │       ├── spoiler-terms.ts        # ネタバレ検査の語彙
 │       ├── fixtures/FalseConditional.astro # rendered-html.test.ts の回帰ケース
-│       ├── rendered-html.test.ts   # 生成HTMLでストーリー順リンクの遷移先と全節の網羅・ページ内アンカーと本文スキップリンクの遷移先・内部リンクの末尾スラッシュ・出典一覧・共有カード画像の実ファイルとの一致を検証
+│       ├── rendered-html.test.ts   # 生成HTMLでストーリー順リンクの遷移先と全節の網羅・ページ内アンカーと本文スキップリンクの遷移先・内部リンクの末尾スラッシュと遷移先ページの実在・出典一覧・共有カード画像の実ファイルとの一致を検証
 │       ├── base-layout-fouc-sync.test.ts # BaseLayout.astro の FOUC防止インラインスクリプトとDEFAULT_UI_PREFSのキー集合一致を検証
 │       ├── chapter.test.ts
 │       ├── citations.test.ts

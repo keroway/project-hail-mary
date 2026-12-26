@@ -275,7 +275,53 @@ function slashlessLinks(html: string): string[] {
   });
 }
 
+// ルート相対のページリンクのうち、公開ページに無いパスを指すもの（#670）。
+// クエリとフラグメントは除いて照合し、外部 URL と public/ のファイル（拡張子あり）は対象外。
+function missingPageLinks(page: string, html: string): string[] {
+  const files = readdirSync("src/pages", { recursive: true }).map(String);
+  const paths = new Set(pagePathsFromFiles(files));
+  return [...htmlTags(html)].flatMap(({ name, attrs }) => {
+    if (name !== "a") return [];
+    return [attrs.get("href"), attrs.get("data-original-href")].flatMap(
+      (href) => {
+        if (!href?.startsWith("/") || href.startsWith("//")) return [];
+        const path = href.split(/[?#]/)[0];
+        return paths.has(path) || /\.\w+$/.test(path)
+          ? []
+          : [`${page}: ${href}`];
+      }
+    );
+  });
+}
+
 describe("生成 HTML の内部リンク", () => {
+  it.each(Object.keys(PAGES))(
+    "%s のページへのリンクはすべて公開ページを指す",
+    (page) => {
+      expect(missingPageLinks(page, rendered.get(page) ?? "")).toEqual([]);
+    }
+  );
+
+  it("404 の教科カードの遷移先の誤りを、リンク元とパス付きで検出する", () => {
+    const html = rendered.get("404") ?? "";
+    // ナビにも同じ href があるので、カードのタグを指定して差し替える。
+    const broken = html.replace(
+      'href="/physics/" class="subject-card"',
+      'href="/physcis/" class="subject-card"'
+    );
+    expect(broken).not.toBe(html);
+    expect(missingPageLinks("404", broken)).toEqual(["404: /physcis/"]);
+  });
+
+  it("クエリ・フラグメント・外部 URL・静的ファイルは誤検出しない", () => {
+    expect(
+      missingPageLinks(
+        "p",
+        '<a href="/?x=1">a</a><a href="/notes/#n">b</a><a href="/favicon.svg">c</a><a href="//example.com/x">d</a><a href="https://example.com/y">e</a><template><a data-original-href="/nowhere/?q#f">f</a></template>'
+      )
+    ).toEqual(["p: /nowhere/?q#f"]);
+  });
+
   it.each(Object.keys(PAGES))(
     "%s のページへのリンクはすべて末尾スラッシュ付き",
     (page) => {
