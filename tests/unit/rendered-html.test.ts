@@ -191,6 +191,75 @@ describe("生成 HTML のストーリー順リンク", () => {
   });
 });
 
+// ページ内の #id と /ページ/#id のうち、遷移先のゲート外に id がないもの（#666）。
+function brokenFragmentLinks(
+  page: string,
+  html: string,
+  htmlOf: (page: string) => string
+): string[] {
+  return [...htmlTags(html)].flatMap(({ name, attrs }) => {
+    if (name !== "a") return [];
+    return [attrs.get("href"), attrs.get("data-original-href")].filter(
+      (href): href is string => {
+        const match = href?.match(/^(\/(?:(\w+)\/)?)?#(.*)$/);
+        if (!match) return false;
+        const [, path, dir, id] = match;
+        const target = path ? (dir ?? "index") : page;
+        return !anchorsOf(htmlOf(target)).has(id);
+      }
+    );
+  });
+}
+
+// 本文スキップリンクの遷移先が main でなければ、その内容を返す。
+function skipLinkProblems(html: string): string[] {
+  const tags = [...htmlTags(html)];
+  const href = tags
+    .find(({ attrs }) => attrs.get("class")?.split(/\s+/).includes("skip-link"))
+    ?.attrs.get("href");
+  const mainId = tags.find(({ name }) => name === "main")?.attrs.get("id");
+  return mainId && href === `#${mainId}`
+    ? []
+    : [`skip-link: ${href} / main: ${mainId}`];
+}
+
+describe("生成 HTML のアンカーリンク", () => {
+  const htmlOf = (page: string) => rendered.get(page) ?? "";
+
+  it.each(Object.keys(PAGES))(
+    "%s の #id と /ページ/#id はすべて遷移先がゲートの外に描画される",
+    (page) => {
+      expect(brokenFragmentLinks(page, htmlOf(page), htmlOf)).toEqual([]);
+    }
+  );
+
+  it.each(Object.keys(PAGES))(
+    "%s の本文スキップリンクは main を指す",
+    (page) => {
+      expect(skipLinkProblems(htmlOf(page))).toEqual([]);
+    }
+  );
+
+  it.each([
+    ["#id", "#main-content", "#missing"],
+    ["/ページ/#id", "/physics/#phase02", "/physics/#missing"],
+  ])("%s 形式のリンク側の ID の誤りを検出する", (_, href, wrong) => {
+    const html = htmlOf("physics");
+    const broken = html.replace(`href="${href}"`, `href="${wrong}"`);
+    expect(broken).not.toBe(html);
+    expect(brokenFragmentLinks("physics", broken, htmlOf)).toEqual([wrong]);
+  });
+
+  it("main 以外を指す本文スキップリンクを検出する", () => {
+    const html = htmlOf("physics");
+    const broken = html.replace('href="#main-content"', 'href="#phase02"');
+    expect(broken).not.toBe(html);
+    expect(skipLinkProblems(broken)).toEqual([
+      "skip-link: #phase02 / main: main-content",
+    ]);
+  });
+});
+
 // 末尾スラッシュなしのページリンクは、本番の Workers で 307 を経由する（#591）。
 // public/ のファイルへのリンク（拡張子あり）は対象外。
 function slashlessLinks(html: string): string[] {
