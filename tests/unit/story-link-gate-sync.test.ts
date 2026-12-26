@@ -49,6 +49,19 @@ function extractStoryLinks(source: string) {
   });
 }
 
+// 描画対象の act-header 見出しの data-min-chapter を出現順に返す（指定なしは null）。
+// 見出しは遷移先ゲートを持たず、独自の閾値で伏せ字を切り替える（#655）。
+function actHeaderMins(source: string): (number | null)[] {
+  return Array.from(renderedTags(source))
+    .filter(({ attrs }) =>
+      attrOf(attrs, "class")?.split(/\s+/).includes("act-header")
+    )
+    .map(({ attrs }) => {
+      const min = attrOf(attrs, "data-min-chapter");
+      return min === undefined ? null : Number(min);
+    });
+}
+
 // 描画対象の要素が id="<id>" 属性を持つか（ゲートなしリンクの破損検出用）。
 // SpoilerGate の内側の ID は解放前に存在しないので数えない。ゲート自体の ID は数える（#497）。
 function hasAnchor(source: string, id: string): boolean {
@@ -279,6 +292,29 @@ describe("extractStoryLinks", () => {
     expect(() => extractStoryLinks(src)).toThrow(
       /data-original-href を解析できません/
     );
+  });
+});
+
+describe("story.astro の act-header の解放章（#655）", () => {
+  // ACT1・ACT2 は章条件なし、ACT3 は9章、ACT4 は25章。
+  const expected = [null, null, 9, 25];
+
+  it("見出しの閾値が 9 と 25 である", () => {
+    expect(actHeaderMins(read("story.astro"))).toEqual(expected);
+  });
+
+  it.each([
+    [9, 8, [null, null, 8, 25]],
+    [25, 24, [null, null, 9, 24]],
+  ])("見出しだけを %i から %i に下げると不一致になる", (from, to, actual) => {
+    // リンク側の閾値は変えず、見出しの開始タグだけを書き換える。
+    const src = read("story.astro").replace(/<[^<>]*>/g, (tag) =>
+      tag.includes("act-header--spoiler")
+        ? tag.replace(`data-min-chapter="${from}"`, `data-min-chapter="${to}"`)
+        : tag
+    );
+    expect(actHeaderMins(src)).toEqual(actual);
+    expect(actHeaderMins(src)).not.toEqual(expected);
   });
 });
 
