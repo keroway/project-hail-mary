@@ -308,11 +308,10 @@ describe("story.astro の act-header の解放章（#655）", () => {
     [25, 24, [null, null, 9, 24]],
   ])("見出しだけを %i から %i に下げると不一致になる", (from, to, actual) => {
     // リンク側の閾値は変えず、見出しの開始タグだけを書き換える。
-    const src = read("story.astro").replace(
-      new RegExp(
-        `(class="act-header act-header--spoiler" data-min-chapter=)"${from}"`
-      ),
-      `$1"${to}"`
+    const src = read("story.astro").replace(/<[^<>]*>/g, (tag) =>
+      tag.includes("act-header--spoiler")
+        ? tag.replace(`data-min-chapter="${from}"`, `data-min-chapter="${to}"`)
+        : tag
     );
     expect(actHeaderMins(src)).toEqual(actual);
     expect(actHeaderMins(src)).not.toEqual(expected);
