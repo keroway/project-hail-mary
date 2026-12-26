@@ -50,9 +50,14 @@ import { PAGES } from "./pages";
 const WCAG_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 const STORAGE_KEY = "hailmary-chapter";
 
-/** 表示設定でコントラスト「高め」を選んだ状態で保存される値 (#622) */
-const HIGH_CONTRAST_STORAGE = {
+/** 表示設定だけを保存する値。初回訪問の状態を保つ検査で使う (#662) */
+const HIGH_CONTRAST_PREFS = {
   "hailmary-ui-prefs": JSON.stringify({ contrast: "high" }),
+};
+
+/** 表示設定でコントラスト「高め」を選んだ訪問済みの状態で保存される値 (#622) */
+const HIGH_CONTRAST_STORAGE = {
+  ...HIGH_CONTRAST_PREFS,
   "hailmary-onboarded": "true",
 };
 
@@ -60,6 +65,16 @@ const HIGH_CONTRAST_STORAGE = {
 async function expectHighContrast(page: import("@playwright/test").Page) {
   await expect(page.locator("html")).toHaveAttribute("data-contrast", "high");
 }
+
+/** 初回訪問の検査を行う配色 (#662) */
+const FIRST_VISIT_CONTRASTS = [
+  { contrastLabel: "", storage: {}, prepareContrast: async () => {} },
+  {
+    contrastLabel: "コントラスト高め・",
+    storage: HIGH_CONTRAST_PREFS,
+    prepareContrast: expectHighContrast,
+  },
+];
 
 /**
  * 第25章で全SpoilerGateが解放される（chapter.ts の MAX_CHAPTER=30）。
@@ -216,6 +231,8 @@ async function expectNoA11yViolations(
     storage?: Record<string, string>;
     /** main 描画後・解析前に検査状態を整え、その状態を assert する */
     prepare?: (page: import("@playwright/test").Page) => Promise<void>;
+    /** color-contrast の判定保留が無いことも求める (#662) */
+    requireContrastMeasured?: boolean;
   } = {}
 ) {
   await page.addInitScript(
@@ -243,12 +260,13 @@ async function expectNoA11yViolations(
     await expect(page.locator("#accessibility-panel")).toBeVisible();
   }
 
-  await assertNoViolationsAfterSettle(page);
+  await assertNoViolationsAfterSettle(page, options);
 }
 
 /** 遷移を止めて確定状態にしてから axe を実行し、違反が無いことを assert する */
 async function assertNoViolationsAfterSettle(
-  page: import("@playwright/test").Page
+  page: import("@playwright/test").Page,
+  options: { requireContrastMeasured?: boolean } = {}
 ) {
   await page.addStyleTag({ content: SETTLE_STYLE });
   // スタイル適用が反映されてから解析する。
@@ -261,7 +279,7 @@ async function assertNoViolationsAfterSettle(
     )
     .toBe("1");
 
-  const { violations } = await new AxeBuilder({ page })
+  const { violations, incomplete } = await new AxeBuilder({ page })
     .withTags(WCAG_TAGS)
     .analyze();
 
@@ -285,7 +303,25 @@ async function assertNoViolationsAfterSettle(
   }));
 
   expect(summary).toEqual([]);
+
+  // 判定保留 (incomplete) は violations に出ないため、測れたことを求める場合は別に確認する (#662)。
+  if (options.requireContrastMeasured) {
+    const unmeasured = incomplete
+      .filter((r) => r.id === "color-contrast")
+      .flatMap((r) => r.nodes.map((n) => n.target.join(" ")));
+    expect(unmeasured).toEqual([]);
+  }
 }
+
+/**
+ * 章設定ダイアログ以外を非表示にする。デスクトップ幅では背後のページと重なるため、
+ * axe がダイアログ内の全文字の背景色を特定できず判定保留になる (bgOverlap, #662)。
+ * ダイアログ自体は不透明な背景を持つので、表示色は変わらない。
+ */
+const ISOLATE_DIALOG_STYLE = [
+  "body * { visibility: hidden !important; }",
+  "#chapter-dialog, #chapter-dialog * { visibility: visible !important; }",
+].join("\n");
 
 /**
  * 検査する viewport。デスクトップ (Playwright 既定) に加え、スマートフォン幅でのみ
@@ -389,28 +425,41 @@ for (const { label, size } of VIEWPORTS) {
 
     // トップページは初回訪問で章設定ダイアログが自動表示される。ダイアログ表示中・
     // 閉じた直後のガイド表示・ガイドも閉じた通常表示を明示的に分けて検査する (#395)。
-    test(`トップページの章設定ダイアログ表示中に WCAG 2.2 AA の違反が無い（${label}初回訪問）`, async ({
-      page,
-    }) => {
-      await expectNoA11yViolations(page, "/", 0, {
-        prepare: async (p) => {
-          await expect(p.locator("#chapter-dialog")).toBeVisible();
-        },
+    // 初回訪問の2つのUIは「高め」でも表示されるため、両配色で検査する (#662)。
+    for (const {
+      contrastLabel,
+      storage,
+      prepareContrast,
+    } of FIRST_VISIT_CONTRASTS) {
+      test(`トップページの章設定ダイアログ表示中に WCAG 2.2 AA の違反が無い（${label}${contrastLabel}初回訪問）`, async ({
+        page,
+      }) => {
+        await expectNoA11yViolations(page, "/", 0, {
+          storage,
+          requireContrastMeasured: true,
+          prepare: async (p) => {
+            await prepareContrast(p);
+            await expect(p.locator("#chapter-dialog")).toBeVisible();
+            await p.addStyleTag({ content: ISOLATE_DIALOG_STYLE });
+          },
+        });
       });
-    });
 
-    test(`トップページのオンボーディングガイド表示に WCAG 2.2 AA の違反が無い（${label}ダイアログを閉じた後）`, async ({
-      page,
-    }) => {
-      await expectNoA11yViolations(page, "/", 0, {
-        prepare: async (p) => {
-          await expect(p.locator("#chapter-dialog")).toBeVisible();
-          await p.locator("#cd-confirm").click();
-          await expect(p.locator("#chapter-dialog")).toBeHidden();
-          await expect(p.locator("#onboarding-guide")).toBeVisible();
-        },
+      test(`トップページのオンボーディングガイド表示に WCAG 2.2 AA の違反が無い（${label}${contrastLabel}ダイアログを閉じた後）`, async ({
+        page,
+      }) => {
+        await expectNoA11yViolations(page, "/", 0, {
+          storage,
+          prepare: async (p) => {
+            await prepareContrast(p);
+            await expect(p.locator("#chapter-dialog")).toBeVisible();
+            await p.locator("#cd-confirm").click();
+            await expect(p.locator("#chapter-dialog")).toBeHidden();
+            await expect(p.locator("#onboarding-guide")).toBeVisible();
+          },
+        });
       });
-    });
+    }
 
     test(`トップページの通常表示に WCAG 2.2 AA の違反が無い（${label}オンボーディング済み）`, async ({
       page,
