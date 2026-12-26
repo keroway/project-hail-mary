@@ -365,7 +365,12 @@ async function shareImageProblems(
   for (const key of ["og:image", "twitter:image"]) {
     const url = metas.get(key);
     if (!url) continue;
-    const path = new URL(url).pathname;
+    // 解析できない URL も例外にせず、問題として残す。
+    const path = URL.canParse(url) ? new URL(url).pathname : undefined;
+    if (path === undefined) {
+      problems.push(`${key} の URL を解析できない: ${url}`);
+      continue;
+    }
     try {
       const { format, width, height } = await sharp(readImage(path)).metadata();
       const actual = `${format} ${width}x${height}`;
