@@ -82,6 +82,65 @@ test("robots.txt の Sitemap が本番オリジンの sitemap-index.xml を指�
   }
 });
 
+/**
+ * HTML が自身の URL として出力している値を読む (#669)。
+ * 重複出力も不一致にできるよう、該当する要素はすべて配列で返す。
+ */
+const selfUrlsOf = (page: Page, html: string) =>
+  page.evaluate((html) => {
+    const doc = new DOMParser().parseFromString(html, "text/html");
+    const attrs = (selector: string, name: string) =>
+      [...doc.querySelectorAll(selector)].map((el) => el.getAttribute(name));
+    const webPages = [
+      ...doc.querySelectorAll('script[type="application/ld+json"]'),
+    ]
+      .flatMap((el) => JSON.parse(el.textContent ?? "")["@graph"] ?? [])
+      .filter((node) => [node["@type"]].flat().includes("WebPage"));
+    return {
+      canonical: attrs('link[rel="canonical"]', "href"),
+      ogUrl: attrs('meta[property="og:url"]', "content"),
+      webPageUrl: webPages.map((node) => node.url),
+      webPageId: webPages.map((node) => node["@id"]),
+    };
+  }, html);
+
+const expectedSelfUrls = (path: string) => {
+  const url = `${PRODUCTION_ORIGIN}${path}`;
+  return {
+    canonical: [url],
+    ogUrl: [url],
+    webPageUrl: [url],
+    webPageId: [`${url}#webpage`],
+  };
+};
+
+test("公開ページの canonical・og:url・構造化データの URL が各ページ自身を指す", async ({
+  page,
+  request,
+}) => {
+  for (const { path } of PAGES) {
+    const res = await request.get(path);
+    expect(res.status(), path).toBe(200);
+    expect
+      .soft(await selfUrlsOf(page, await res.text()), path)
+      .toEqual(expectedSelfUrls(path));
+  }
+});
+
+test("自身の URL の抽出は、物理編の URL をトップに差し替えた HTML を不一致にする", async ({
+  page,
+  request,
+}) => {
+  const html = await (await request.get("/physics/")).text();
+  const tampered = html.replaceAll(
+    `${PRODUCTION_ORIGIN}/physics/`,
+    `${PRODUCTION_ORIGIN}/`
+  );
+
+  expect(await selfUrlsOf(page, tampered)).toEqual(expectedSelfUrls("/"));
+  expect(expectedSelfUrls("/")).not.toEqual(expectedSelfUrls("/physics/"));
+});
+
 const xmlOf = (root: string, body: string): string =>
   `<?xml version="1.0" encoding="UTF-8"?><${root} xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${body}</${root}>`;
 
