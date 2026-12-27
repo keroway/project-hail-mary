@@ -1,16 +1,13 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { diagramFontScales } from "./diagram-scale";
 
 const source = readFileSync("src/components/ScienceDiagram.astro", "utf8");
 const css = readFileSync("src/styles/global.css", "utf8");
 const block =
   source.match(/kind === 'centrifuge' && \(([\s\S]*?)\n {2}\)\}/)?.[1] ?? "";
 
-const scale = Math.max(
-  ...[...css.matchAll(/--diagram-font-scale:\s*([\d.]+)/g)].map((m) =>
-    Number(m[1])
-  )
-);
+const { standard, large: scale } = diagramFontScales(css);
 const baseSize = (className: string) =>
   Number(
     source.match(
@@ -38,7 +35,7 @@ const texts = [
 describe("ScienceDiagram の回転式人工重力: 図の文字が大きめでも viewBox に収まる", () => {
   it("図内のすべての text と最大の拡大率を抽出できる", () => {
     expect(texts.length).toBe(block.match(/<text /g)?.length);
-    expect(scale).toBeGreaterThan(1);
+    expect(scale).toBeGreaterThan(standard);
   });
 
   it.each(texts)("「$body」の右端が 680 以下", ({ x, size, body }) => {

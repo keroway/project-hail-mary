@@ -84,6 +84,7 @@ project-hail-mary/
 │   └── unit/                       # Vitest ユニットテスト
 │       ├── astro-tags.ts           # .astro の描画対象タグを読む共通ヘルパー
 │       ├── spoiler-terms.ts        # ネタバレ検査の語彙
+│       ├── diagram-scale.ts        # global.css から図の文字倍率を読む共通ヘルパー
 │       ├── fixtures/FalseConditional.astro # rendered-html.test.ts の回帰ケース
 │       ├── rendered-html.test.ts   # 生成HTMLでストーリー順リンクの遷移先と全節の網羅・ページ内アンカーと本文スキップリンクの遷移先・内部リンクの末尾スラッシュと遷移先ページの実在・出典一覧・共有カード画像の実ファイルとの一致を検証
 │       ├── base-layout-fouc-sync.test.ts # BaseLayout.astro の FOUC防止インラインスクリプトとDEFAULT_UI_PREFSのキー集合一致を検証
@@ -96,6 +97,7 @@ project-hail-mary/
 │       ├── diagram-pendulum-arc.test.ts
 │       ├── diagram-pendulum-length.test.ts
 │       ├── diagram-relativity-scale.test.ts
+│       ├── diagram-scale-selector.test.ts
 │       ├── diagram-spectrum-order.test.ts
 │       ├── font-size-scale.test.ts  # src の font-size が文字サイズ設定の倍率を掛けた指定になっていることを検証(絵文字アイコンは除外一覧)
 │       ├── index-chapter-max.test.ts # index.astro の章数上限 MAX_CHAPTER 検証
