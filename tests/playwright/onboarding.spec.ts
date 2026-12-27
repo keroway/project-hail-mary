@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 
 const ONBOARDED_KEY = "hailmary-onboarded";
 const SESSION_DIALOG_KEY = "hailmary-dialog-shown";
@@ -159,5 +159,70 @@ test.describe("初回訪問オンボーディング", () => {
     await expect(page).toHaveURL(/\/$/);
 
     await expect(page.locator("#onboarding-guide")).toBeHidden();
+  });
+});
+
+test.describe("トップの読了章の操作(#678)", () => {
+  test.beforeEach(async ({ page }) => {
+    await page.addInitScript(
+      ({ key }) => {
+        window.localStorage.setItem(key, "true");
+        window.localStorage.setItem("hailmary-chapter", "3");
+      },
+      { key: ONBOARDED_KEY }
+    );
+    await page.goto("/");
+    await expect(page.locator("#chapter-dialog")).toBeHidden();
+  });
+
+  const storedChapter = (page: Page) =>
+    page.evaluate(() => window.localStorage.getItem("hailmary-chapter"));
+
+  const openDialog = async (page: Page) => {
+    await page.locator("#cc-open-dialog").click();
+    await expect(page.locator("#chapter-dialog")).toBeVisible();
+  };
+
+  test("「設定 / 変更」ボタンでダイアログが開く", async ({ page }) => {
+    await openDialog(page);
+  });
+
+  test("プリセットを押すと保存・読了章バー・ナビが更新されダイアログが閉じる", async ({
+    page,
+  }) => {
+    await openDialog(page);
+    await page.locator('#chapter-dialog .cs-preset[data-chapter="9"]').click();
+
+    await expect(page.locator("#chapter-dialog")).toBeHidden();
+    expect(await storedChapter(page)).toBe("9");
+    await expect(page.locator("#cc-text")).toHaveText("第9章まで");
+    await expect(page.locator("#nav-chapter-status")).toHaveText("第9章まで");
+  });
+
+  test("スライダーを操作すると保存・読了章バー・ナビが更新される", async ({
+    page,
+  }) => {
+    await openDialog(page);
+    await page.locator("#chapter-range").fill("12");
+    // fill は change も発火するため、input だけのハンドラーを単独で検証する
+    await page.locator("#chapter-range").evaluate((el: HTMLInputElement) => {
+      el.value = "14";
+      el.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+
+    expect(await storedChapter(page)).toBe("14");
+    await expect(page.locator("#cc-text")).toHaveText("第14章まで");
+    await expect(page.locator("#nav-chapter-status")).toHaveText("第14章まで");
+  });
+
+  test("ダイアログ背景のクリックで閉じる", async ({ page }) => {
+    await openDialog(page);
+    // ダイアログ内側のクリックでは閉じない
+    await page.locator("#cs-status-text").click();
+    await expect(page.locator("#chapter-dialog")).toBeVisible();
+
+    // ビューポート左上はダイアログの外(::backdrop)
+    await page.mouse.click(5, 5);
+    await expect(page.locator("#chapter-dialog")).toBeHidden();
   });
 });
