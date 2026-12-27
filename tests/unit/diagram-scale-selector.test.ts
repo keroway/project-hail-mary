@@ -24,10 +24,11 @@ describe("図の文字の「大きめ」設定と SVG の文字倍率", () => {
   });
 
   it("両倍率が等しい入力は失敗と判定する", () => {
-    const { standard, large } = diagramFontScales(css);
+    const { standard } = diagramFontScales(css);
+    // 倍率の書式(1.30 など)に依存しないよう、宣言の数値部分を置き換える
     const equal = css.replace(
-      `--diagram-font-scale: ${large};`,
-      `--diagram-font-scale: ${standard};`
+      /(data-diagram-scale=[^{]*\{[^}]*?--diagram-font-scale:\s*)[\d.]+/,
+      (_, declaration) => `${declaration}${standard}`
     );
     expect(equal).not.toBe(css);
     expect(enlarges(equal)).toBe(false);
