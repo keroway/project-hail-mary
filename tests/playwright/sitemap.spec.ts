@@ -51,7 +51,19 @@ const toLocalPath = (url: string): string => {
   return url.slice(PRODUCTION_ORIGIN.length);
 };
 
-test("robots.txt の Sitemap が本番オリジンの sitemap-index.xml を指し、配下に公開ページが揃う", async ({
+const pageUrls = PAGES.map(({ path }) => `${PRODUCTION_ORIGIN}${path}`);
+
+/**
+ * 収録 URL が公開ページと過不足なく一致することを検査する (#681)。
+ * 順序は問わず、重複は残したまま比較する(Set にすると重複収録を見逃す)。
+ */
+const expectExactPageUrls = (locs: readonly string[]) => {
+  expect([...locs].sort(), "収録 URL は公開ページと一致する").toEqual(
+    [...pageUrls].sort()
+  );
+};
+
+test("robots.txt の Sitemap が本番オリジンの sitemap-index.xml を指し、配下に公開ページだけが揃う", async ({
   page,
   request,
 }) => {
@@ -75,10 +87,19 @@ test("robots.txt の Sitemap が本番オリジンの sitemap-index.xml を指�
     pageLocs.push(...(await locsOf(page, await child.text(), "urlset")));
   }
 
-  for (const { path } of PAGES) {
-    expect(pageLocs, `公開ページ ${path} が収録されている`).toContain(
-      `${PRODUCTION_ORIGIN}${path}`
-    );
+  expectExactPageUrls(pageLocs);
+});
+
+test("サイトマップの収録検査は順序違いを通し、欠落・404 混入・重複を不一致にする", () => {
+  expectExactPageUrls([...pageUrls].reverse());
+
+  const invalid = {
+    欠落: pageUrls.slice(1),
+    "404 混入": [...pageUrls, `${PRODUCTION_ORIGIN}/404/`],
+    トップ重複: [...pageUrls, `${PRODUCTION_ORIGIN}/`],
+  };
+  for (const [label, locs] of Object.entries(invalid)) {
+    expect(() => expectExactPageUrls(locs), label).toThrow();
   }
 });
 
@@ -146,8 +167,6 @@ const xmlOf = (root: string, body: string): string =>
 
 const entryOf = (name: string, url: string): string =>
   `<${name}><loc>${url}</loc></${name}>`;
-
-const pageUrls = PAGES.map(({ path }) => `${PRODUCTION_ORIGIN}${path}`);
 
 test("サイトマップ抽出は url 直下の loc を全件集める", async ({ page }) => {
   const xml = xmlOf(
