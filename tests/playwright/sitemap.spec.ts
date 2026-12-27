@@ -36,9 +36,18 @@ const locsOf = (
       }
       const childrenNamed = (parent: Element, name: string) =>
         [...parent.children].filter((el) => el.localName === name);
-      return childrenNamed(root, entryName)
-        .flatMap((entry) => childrenNamed(entry, "loc"))
-        .map((loc) => loc.textContent?.trim() ?? "");
+      // 連結後の列では欠落や偏りが消えるので、エントリごとに件数を確かめる (#692)。
+      return childrenNamed(root, entryName).map((entry, i) => {
+        const locs = childrenNamed(entry, "loc").map(
+          (loc) => loc.textContent?.trim() ?? ""
+        );
+        if (locs.length !== 1 || locs[0] === "") {
+          throw new Error(
+            `${i + 1} 番目の ${entryName} の直下に空でない loc がちょうど 1 件ない`
+          );
+        }
+        return locs[0];
+      });
     },
     { xml, rootName, entryName: SITEMAP_KINDS[rootName] }
   );
@@ -201,6 +210,34 @@ const xmlOf = (root: string, body: string): string =>
 
 const entryOf = (name: string, url: string): string =>
   `<${name}><loc>${url}</loc></${name}>`;
+
+test("サイトマップ抽出は loc の欠落・複数指定があるエントリを不一致にする", async ({
+  page,
+}) => {
+  const [first, second] = pageUrls;
+  for (const [rootName, entryName] of Object.entries(SITEMAP_KINDS) as [
+    keyof typeof SITEMAP_KINDS,
+    string,
+  ][]) {
+    const valid = entryOf(entryName, first) + entryOf(entryName, second);
+    expect(
+      await locsOf(page, xmlOf(rootName, valid), rootName),
+      `${rootName}: 正常例`
+    ).toEqual([first, second]);
+
+    const invalid = {
+      空エントリ追加: `${valid}<${entryName}></${entryName}>`,
+      "空の loc": `${valid}${entryOf(entryName, " ")}`,
+      "2 件分の loc を 1 要素にまとめる": `<${entryName}><loc>${first}</loc><loc>${second}</loc></${entryName}>`,
+    };
+    for (const [label, body] of Object.entries(invalid)) {
+      await expect(
+        locsOf(page, xmlOf(rootName, body), rootName),
+        `${rootName}: ${label}`
+      ).rejects.toThrow("ちょうど 1 件ない");
+    }
+  }
+});
 
 test("サイトマップ抽出は url 直下の loc を全件集める", async ({ page }) => {
   const xml = xmlOf(
