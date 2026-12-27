@@ -33,28 +33,49 @@ function actualTestFiles(dir: string, suffix: string): Set<string> {
   return names;
 }
 
-function escapeRegExp(literal: string): string {
-  return literal.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+// 構成ツリーの枝(├── / └──)の直後にある名前だけを一覧項目とみなす。
+// 説明欄で別のテストを参照していても、一覧行の代わりにはしない(#688)。
+function docTestFileEntries(source: string, suffix: string): Set<string> {
+  const names = new Set<string>();
+  for (const [, path] of source.matchAll(/[├└]── ([\w./-]+)/g)) {
+    if (path.endsWith(suffix)) names.add(basename(path));
+  }
+  return names;
 }
 
-function docTestFileMentions(docFile: string, suffix: string): Set<string> {
-  const source = readFileSync(join(ROOT, docFile), "utf8");
-  const pattern = new RegExp(`[\\w-]+${escapeRegExp(suffix)}`, "g");
-  return new Set(source.match(pattern) ?? []);
+function readDoc(docFile: string): string {
+  return readFileSync(join(ROOT, docFile), "utf8");
 }
 
 describe.each(DOC_FILES)("%s のテスト一覧", (docFile) => {
   it("tests/unit/*.test.ts の記載が実ファイルと一致する", () => {
-    expect(docTestFileMentions(docFile, ".test.ts")).toEqual(
+    expect(docTestFileEntries(readDoc(docFile), ".test.ts")).toEqual(
       actualTestFiles(join(ROOT, "tests/unit"), ".test.ts")
     );
   });
 
   it("tests/playwright/*.spec.ts の記載が実ファイルと一致する", () => {
-    expect(docTestFileMentions(docFile, ".spec.ts")).toEqual(
+    expect(docTestFileEntries(readDoc(docFile), ".spec.ts")).toEqual(
       actualTestFiles(join(ROOT, "tests/playwright"), ".spec.ts")
     );
   });
+
+  it.each([
+    ["a11y.spec.ts", ".spec.ts"],
+    ["rendered-html.test.ts", ".test.ts"],
+  ])(
+    "説明欄の参照が残っていても %s の一覧行の欠落を検出する",
+    (name, suffix) => {
+      const source = readDoc(docFile);
+      const withoutEntry = source
+        .split("\n")
+        .filter((line) => !line.includes(`── ${name}`))
+        .join("\n");
+      expect(withoutEntry).toContain(name);
+      expect(docTestFileEntries(source, suffix)).toContain(name);
+      expect(docTestFileEntries(withoutEntry, suffix)).not.toContain(name);
+    }
+  );
 });
 
 describe("actualTestFiles", () => {
