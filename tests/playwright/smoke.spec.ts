@@ -53,6 +53,71 @@ for (const { path, h1 } of PAGES) {
   });
 }
 
+// スクロール出現演出 (BaseLayout.astro の initScrollReveal) の対象。
+// Playwright の可視判定は opacity 0 も可視とみなすため、computed opacity を直接検査する (#677)
+const REVEAL_TARGETS = ".phase, .intro, .subject-card, .timeline-item";
+
+async function expectRevealedOnScroll(
+  page: import("@playwright/test").Page,
+  selector: string
+) {
+  const targets = await page.locator(selector).all();
+  expect(targets.length).toBeGreaterThan(0);
+  for (const target of targets) {
+    await target.scrollIntoViewIfNeeded();
+    await expect(target).toHaveCSS("opacity", "1");
+  }
+}
+
+for (const path of ["/", "/story/", "/physics/"]) {
+  test(`${path} の本文ブロックはスクロールで画面に入ると表示される (#677)`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    // ロック中の項目は専用の見た目になるため、全章解放した状態で検査する
+    await page.addInitScript(() => {
+      window.localStorage.setItem("hailmary-chapter", "25");
+    });
+    await page.goto(path);
+    // 画面外の要素が出現前であること(演出自体が働いていること)を先に確認する
+    await expect(page.locator(REVEAL_TARGETS).last()).toHaveCSS("opacity", "0");
+    await expectRevealedOnScroll(page, REVEAL_TARGETS);
+  });
+}
+
+test("ゲート解放後に差し込まれる .phase もスクロールで表示される (#677)", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/physics/");
+  await expect(page.locator("#phase05 .phase")).toHaveCount(0);
+
+  await page.evaluate(() => {
+    window.localStorage.setItem("hailmary-chapter", "25");
+    window.dispatchEvent(
+      new StorageEvent("storage", { key: "hailmary-chapter" })
+    );
+  });
+
+  await expectRevealedOnScroll(page, "#phase05 .phase, #phase06 .phase");
+});
+
+test("動きを少なめにすると画面外の本文ブロックも最初から表示される (#677)", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/physics/");
+  await expect(page.locator("html")).toHaveAttribute("data-motion", "reduced");
+
+  const targets = page.locator(REVEAL_TARGETS);
+  // 対象クラスが付いた後の状態を見る (付く前は CSS に関係なく opacity 1 になる)
+  await expect(targets.last()).toHaveClass(/scroll-reveal/);
+  await expect(targets.last()).not.toBeInViewport();
+  for (const target of await targets.all()) {
+    await expect(target).toHaveCSS("opacity", "1");
+  }
+});
+
 test("/404 ページがカスタム 404 コンテンツを表示する", async ({ page }) => {
   const errors: string[] = [];
   const pageErrors: string[] = [];
