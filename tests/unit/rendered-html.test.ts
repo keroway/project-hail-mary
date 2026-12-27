@@ -411,6 +411,50 @@ describe("生成 HTML の hero 画像の代替テキスト", () => {
   });
 });
 
+// 先頭の hero 画像だけを優先して読み込み、後続は遅延させる（#29, #687）。
+// ゲート内（template 内）の画像も、ページ内の出現順で数える。
+function heroLoadingProblems(html: string): string[] {
+  const heroes = [...htmlTags(html)].filter(
+    ({ name, attrs }) =>
+      name === "img" && attrs.get("class")?.split(/\s+/).includes("phase-hero")
+  );
+  if (heroes.length === 0) return ["hero 画像がない"];
+  return heroes.flatMap(({ attrs }, i) => {
+    const loading = attrs.get("loading");
+    const priority = attrs.get("fetchpriority");
+    const ok =
+      i === 0 ? loading === "eager" && priority === "high" : loading === "lazy";
+    return ok ? [] : [`${i}: loading=${loading} fetchpriority=${priority}`];
+  });
+}
+
+describe("生成 HTML の hero 画像の読み込み優先度", () => {
+  it.each(["physics", "chemistry", "biology", "math"])(
+    "%s は先頭だけ eager・fetchpriority=high で、後続は lazy",
+    (page) => {
+      expect(heroLoadingProblems(rendered.get(page) ?? "")).toEqual([]);
+    }
+  );
+
+  it("先頭の fetchpriority=high の欠落を検出する", () => {
+    const html = rendered.get("physics") ?? "";
+    const broken = html.replace(' fetchpriority="high"', "");
+    expect(broken).not.toBe(html);
+    expect(heroLoadingProblems(broken)).toEqual([
+      "0: loading=eager fetchpriority=undefined",
+    ]);
+  });
+
+  it("後続の eager 化を検出する", () => {
+    const html = rendered.get("physics") ?? "";
+    const broken = html.replace('loading="lazy"', 'loading="eager"');
+    expect(broken).not.toBe(html);
+    expect(heroLoadingProblems(broken)).toEqual([
+      expect.stringMatching(/^1: loading=eager /),
+    ]);
+  });
+});
+
 // ソース検査（spoiler-gate.test.ts）は教科ページだけなので、共通レイアウトや
 // コンポーネントを含む描画結果を全ページ分検査する（#562）。
 describe("生成 HTML の固有名詞と任務の経緯のネタバレ露出", () => {
