@@ -474,20 +474,36 @@ for (const { label, size } of VIEWPORTS) {
     });
 
     // カスタム404ページはsmoke.spec.tsで表示確認のみ行われ、axe検査の対象外だった (#217)。
-    // SpoilerGateが無いため状態は1つでよい。404であることも合わせてassertし、
+    // SpoilerGateが無いため読了章の状態は分けない。404であることも合わせてassertし、
     // カスタム404の実体を検査していることを明示する。両幅で検査する (#467)。
-    test(`/this-page-does-not-exist-xyz ページ（${label}カスタム404）に WCAG 2.2 AA の違反が無い`, async ({
-      page,
-    }) => {
-      const response = await page.goto("/this-page-does-not-exist-xyz/");
-      expect(response?.status()).toBe(404);
-      await expect(page.locator("main")).toBeVisible();
-      // 別ページの本文を解析していないことを、解析前にカスタム404の見出しで確認する (#428)
-      await expect(
-        page.getByRole("main").getByRole("heading", { level: 1 })
-      ).toHaveText("航路を外れました");
+    // intro と教科カードは「高め」で配色が変わるため、両配色で検査する (#683)。
+    for (const { contrastLabel, storage, prepareContrast } of [
+      { contrastLabel: "", storage: {}, prepareContrast: async () => {} },
+      {
+        contrastLabel: "コントラスト高め・",
+        storage: HIGH_CONTRAST_STORAGE,
+        prepareContrast: expectHighContrast,
+      },
+    ]) {
+      test(`/this-page-does-not-exist-xyz ページ（${label}${contrastLabel}カスタム404）に WCAG 2.2 AA の違反が無い`, async ({
+        page,
+      }) => {
+        await page.addInitScript((entries: Record<string, string>) => {
+          for (const [k, v] of Object.entries(entries)) {
+            window.localStorage.setItem(k, v);
+          }
+        }, storage);
+        const response = await page.goto("/this-page-does-not-exist-xyz/");
+        expect(response?.status()).toBe(404);
+        await expect(page.locator("main")).toBeVisible();
+        // 別ページの本文を解析していないことを、解析前にカスタム404の見出しで確認する (#428)
+        await expect(
+          page.getByRole("main").getByRole("heading", { level: 1 })
+        ).toHaveText("航路を外れました");
+        await prepareContrast(page);
 
-      await assertNoViolationsAfterSettle(page);
-    });
+        await assertNoViolationsAfterSettle(page);
+      });
+    }
   });
 }
