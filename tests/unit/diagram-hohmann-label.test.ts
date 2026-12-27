@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { diagramFontScales } from "./diagram-scale";
 
 const source = readFileSync("src/components/ScienceDiagram.astro", "utf8");
 const block =
@@ -45,14 +46,8 @@ describe("ScienceDiagram のホーマン遷移図: 「遷移軌道」が遷移�
 
 describe("ScienceDiagram のホーマン遷移図: 「内側軌道」の文字に円の線が重ならない", () => {
   const css = readFileSync("src/styles/global.css", "utf8");
-  const scales = [
-    1,
-    Math.max(
-      ...[...css.matchAll(/--diagram-font-scale:\s*([\d.]+)/g)].map((m) =>
-        Number(m[1])
-      )
-    ),
-  ];
+  const { standard, large } = diagramFontScales(css);
+  const scales = [standard, large];
   const basePx = Number(
     source.match(
       /\.diagram-caption \{\s*font-size: calc\(([\d.]+)px \* var\(--diagram-font-scale/
@@ -71,7 +66,7 @@ describe("ScienceDiagram のホーマン遷移図: 「内側軌道」の文字�
     expect(label).not.toBeNull();
     expect(circles).toHaveLength(2);
     expect(basePx).toBeGreaterThan(0);
-    expect(scales[1]).toBeGreaterThan(1);
+    expect(large).toBeGreaterThan(standard);
   });
 
   it.each(scales)("拡大率 %s で4文字分の領域が円周と交差しない", (scale) => {
