@@ -63,13 +63,47 @@ const expectExactPageUrls = (locs: readonly string[]) => {
   );
 };
 
+/**
+ * robots.txt のクロール指示を読む (#682)。空行・コメントと、別のテストで検査する
+ * Sitemap 行は除く。
+ */
+const robotsRulesOf = (robots: string): string[] =>
+  robots
+    .split(/\r?\n/)
+    .map((line) => line.replace(/#.*$/, "").trim())
+    .filter((line) => line !== "" && !/^Sitemap:/i.test(line));
+
+const expectAllowAll = (robots: string) => {
+  expect(robotsRulesOf(robots), "全クローラーに全体を許可する").toEqual([
+    "User-agent: *",
+    "Allow: /",
+  ]);
+};
+
+test("robots.txt の検査はコメント・空行を通し、全面禁止と許可グループの欠落を不一致にする", () => {
+  const sitemap = `Sitemap: ${PRODUCTION_ORIGIN}/sitemap-index.xml`;
+  expectAllowAll(
+    `# comment\n\nUser-agent: *\r\nAllow: / # all\n\n${sitemap}\n`
+  );
+
+  const invalid = {
+    全面禁止: `User-agent: *\nDisallow: /\n\n${sitemap}\n`,
+    許可グループ欠落: `${sitemap}\n`,
+  };
+  for (const [label, robots] of Object.entries(invalid)) {
+    expect(() => expectAllowAll(robots), label).toThrow();
+  }
+});
+
 test("robots.txt の Sitemap が本番オリジンの sitemap-index.xml を指し、配下に公開ページだけが揃う", async ({
   page,
   request,
 }) => {
   const robots = await request.get("/robots.txt");
   expect(robots.status()).toBe(200);
-  const sitemapUrls = (await robots.text())
+  const robotsText = await robots.text();
+  expectAllowAll(robotsText);
+  const sitemapUrls = robotsText
     .split(/\r?\n/)
     .map((line) => line.match(/^Sitemap:\s*(\S+)\s*$/i)?.[1])
     .filter((u): u is string => Boolean(u));
