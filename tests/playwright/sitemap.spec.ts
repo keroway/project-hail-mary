@@ -73,14 +73,32 @@ const expectExactPageUrls = (locs: readonly string[]) => {
 };
 
 /**
- * robots.txt のクロール指示を読む (#682)。空行・コメントと、別のテストで検査する
- * Sitemap 行は除く。
+ * robots.txt の行からコメントと前後の空白を除き、空行を捨てる。クロール指示と
+ * Sitemap 行で前処理を分けると、どちらの検査からも漏れる行ができる (#699)。
  */
-const robotsRulesOf = (robots: string): string[] =>
+const robotsLinesOf = (robots: string): string[] =>
   robots
     .split(/\r?\n/)
     .map((line) => line.replace(/#.*$/, "").trim())
-    .filter((line) => line !== "" && !/^Sitemap:/i.test(line));
+    .filter((line) => line !== "");
+
+const SITEMAP_PREFIX = /^Sitemap:\s*/i;
+
+/** robots.txt のクロール指示を読む (#682)。別に検査する Sitemap 行は除く。 */
+const robotsRulesOf = (robots: string): string[] =>
+  robotsLinesOf(robots).filter((line) => !SITEMAP_PREFIX.test(line));
+
+/** 値が空や複数語の Sitemap 行も残し、不一致にできるようにする。 */
+const sitemapUrlsOf = (robots: string): string[] =>
+  robotsLinesOf(robots)
+    .filter((line) => SITEMAP_PREFIX.test(line))
+    .map((line) => line.replace(SITEMAP_PREFIX, ""));
+
+const expectSoleSitemap = (robots: string) => {
+  expect(sitemapUrlsOf(robots), "案内先は sitemap-index.xml だけ").toEqual([
+    `${PRODUCTION_ORIGIN}/sitemap-index.xml`,
+  ]);
+};
 
 const expectAllowAll = (robots: string) => {
   expect(robotsRulesOf(robots), "全クローラーに全体を許可する").toEqual([
@@ -104,6 +122,25 @@ test("robots.txt の検査はコメント・空行を通し、全面禁止と許
   }
 });
 
+test("robots.txt の Sitemap 行の検査は空白・行末コメント付きの単一指定を通し、追加指定を不一致にする", () => {
+  const sitemap = `Sitemap: ${PRODUCTION_ORIGIN}/sitemap-index.xml`;
+  const extra = "Sitemap: https://example.invalid/extra.xml";
+  for (const line of [sitemap, `  ${sitemap}`, `${sitemap}  # comment`]) {
+    expectSoleSitemap(`User-agent: *\r\nAllow: /\r\n\r\n${line}\r\n`);
+  }
+
+  const invalid = {
+    追加指定: extra,
+    行頭空白の追加指定: `  ${extra}`,
+    行末コメントの追加指定: `${extra}  # comment`,
+    値が複数語の追加指定: `${extra} extra`,
+    値が空の追加指定: "Sitemap:",
+  };
+  for (const [label, line] of Object.entries(invalid)) {
+    expect(() => expectSoleSitemap(`${sitemap}\n${line}\n`), label).toThrow();
+  }
+});
+
 test("robots.txt の Sitemap が本番オリジンの sitemap-index.xml を指し、配下に公開ページだけが揃う", async ({
   page,
   request,
@@ -112,13 +149,9 @@ test("robots.txt の Sitemap が本番オリジンの sitemap-index.xml を指�
   expect(robots.status()).toBe(200);
   const robotsText = await robots.text();
   expectAllowAll(robotsText);
-  const sitemapUrls = robotsText
-    .split(/\r?\n/)
-    .map((line) => line.match(/^Sitemap:\s*(\S+)\s*$/i)?.[1])
-    .filter((u): u is string => Boolean(u));
-  expect(sitemapUrls).toEqual([`${PRODUCTION_ORIGIN}/sitemap-index.xml`]);
+  expectSoleSitemap(robotsText);
 
-  const index = await request.get(toLocalPath(sitemapUrls[0]));
+  const index = await request.get(toLocalPath(sitemapUrlsOf(robotsText)[0]));
   expect(index.status()).toBe(200);
   const childUrls = await locsOf(page, await index.text(), "sitemapindex");
   expect(childUrls.length).toBeGreaterThan(0);
