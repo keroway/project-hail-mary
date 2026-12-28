@@ -505,10 +505,16 @@ async function shareImageProblems(
   html: string,
   readImage: (path: string) => string | Buffer = (path) => `public${path}`
 ): Promise<string[]> {
-  const metas = new Map<string, string>();
-  for (const { name, attrs } of htmlTags(html)) {
+  // head 内で template の外にあるタグだけを、重複も落とさず集める（#696）。
+  const metas = new Map<string, string[]>();
+  let inHead = false;
+  for (const { name, attrs, inTemplate } of htmlTags(html)) {
+    if (name === "head") inHead = true;
+    if (name === "body") inHead = false;
     const key = attrs.get("property") ?? attrs.get("name");
-    if (name === "meta" && key) metas.set(key, attrs.get("content") ?? "");
+    if (inHead && !inTemplate && name === "meta" && key) {
+      metas.set(key, [...(metas.get(key) ?? []), attrs.get("content") ?? ""]);
+    }
   }
 
   const problems = Object.entries({
@@ -518,13 +524,17 @@ async function shareImageProblems(
     "og:image:height": String(SHARE_IMAGE.height),
     "twitter:card": "summary_large_image",
     "twitter:image": SHARE_IMAGE.url,
-  }).flatMap(([key, expected]) =>
-    metas.get(key) === expected ? [] : [`${key}: ${metas.get(key)}`]
-  );
+  }).flatMap(([key, expected]) => {
+    const values = metas.get(key) ?? [];
+    return values.length === 1 && values[0] === expected
+      ? []
+      : [`${key}: ${values.join(", ") || "なし"}`];
+  });
 
-  for (const key of ["og:image", "twitter:image"]) {
-    const url = metas.get(key);
-    if (!url) continue;
+  const images = ["og:image", "twitter:image"].flatMap((key) =>
+    (metas.get(key) ?? []).map((url) => [key, url])
+  );
+  for (const [key, url] of images) {
     // 解析できない URL も例外にせず、問題として残す。
     const path = URL.canParse(url) ? new URL(url).pathname : undefined;
     if (path === undefined) {
@@ -562,6 +572,29 @@ describe("生成 HTML の共有カード画像", () => {
       "og:image の実ファイルを読めない: /missing.png",
       "twitter:image の実ファイルを読めない: /missing.png",
     ]);
+  });
+
+  it("正しいタグの前に追加した誤った og:image を検出する", async () => {
+    const html = rendered.get("physics") ?? "";
+    const broken = html.replace(
+      "<head>",
+      '<head><meta property="og:image" content="https://example.com/wrong.png">'
+    );
+    expect(broken).not.toBe(html);
+    expect(await shareImageProblems(broken)).toEqual([
+      "og:image: https://example.com/wrong.png, https://example.com/og-image.png",
+      "og:image の実ファイルを読めない: /wrong.png",
+    ]);
+  });
+
+  it("twitter:image が template 内だけにあれば検出する", async () => {
+    const html = rendered.get("physics") ?? "";
+    const broken = html.replace(
+      /<meta\b[^>]*="twitter:image"[^>]*>/,
+      "<template>$&</template>"
+    );
+    expect(broken).not.toBe(html);
+    expect(await shareImageProblems(broken)).toEqual(["twitter:image: なし"]);
   });
 
   it.each([
