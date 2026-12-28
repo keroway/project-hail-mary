@@ -142,6 +142,20 @@ for (const { path, selector } of [
         ? "matrix(1.01, 0, 0, 1.01, 0, -6)"
         : "matrix(1, 0, 0, 1, 8, 0)"
     );
+
+    // 段差の遅延がある2番目の項目でも、ホバー移動の遷移は残り、遅れない
+    const hoverTransition = await page
+      .locator(selector)
+      .nth(1)
+      .evaluate((el) => {
+        const style = getComputedStyle(el);
+        const index = style.transitionProperty.split(", ").indexOf("transform");
+        return {
+          duration: style.transitionDuration.split(", ")[index],
+          delay: style.transitionDelay.split(", ")[index],
+        };
+      });
+    expect(hoverTransition).toEqual({ duration: "0.22s", delay: "0s" });
   });
 }
 
