@@ -8,6 +8,8 @@ import { PAGES } from "./pages";
  */
 const PRODUCTION_ORIGIN = "https://hailmary.keroway.com";
 
+const SITEMAP_NS = "http://www.sitemaps.org/schemas/sitemap/0.9";
+
 const SITEMAP_KINDS = {
   sitemapindex: "sitemap",
   urlset: "url",
@@ -16,6 +18,7 @@ const SITEMAP_KINDS = {
 /**
  * ルート直下の各要素(sitemap / url)の直下にある loc だけを返す (#656)。
  * 正規表現ではコメント内の loc も数えるため、ブラウザの XML パーサで構造を読む。
+ * 要素は名前空間 URI とローカル名で判定し、別の語彙の同名要素は数えない (#703)。
  */
 const locsOf = (
   page: Page,
@@ -23,7 +26,7 @@ const locsOf = (
   rootName: keyof typeof SITEMAP_KINDS
 ): Promise<string[]> =>
   page.evaluate(
-    ({ xml, rootName, entryName }) => {
+    ({ xml, rootName, entryName, ns }) => {
       const doc = new DOMParser().parseFromString(xml, "application/xml");
       if (doc.getElementsByTagName("parsererror").length > 0) {
         throw new Error("XML として解析できない");
@@ -34,8 +37,15 @@ const locsOf = (
           `ルート要素が ${rootName} ではなく ${root.localName} である`
         );
       }
+      if (root.namespaceURI !== ns) {
+        throw new Error(
+          `ルート要素の名前空間が ${ns} ではなく ${root.namespaceURI} である`
+        );
+      }
       const childrenNamed = (parent: Element, name: string) =>
-        [...parent.children].filter((el) => el.localName === name);
+        [...parent.children].filter(
+          (el) => el.namespaceURI === ns && el.localName === name
+        );
       // 連結後の列では欠落や偏りが消えるので、エントリごとに件数を確かめる (#692)。
       return childrenNamed(root, entryName).map((entry, i) => {
         const locs = childrenNamed(entry, "loc").map(
@@ -49,7 +59,7 @@ const locsOf = (
         return locs[0];
       });
     },
-    { xml, rootName, entryName: SITEMAP_KINDS[rootName] }
+    { xml, rootName, entryName: SITEMAP_KINDS[rootName], ns: SITEMAP_NS }
   );
 
 const toLocalPath = (url: string): string => {
@@ -239,7 +249,7 @@ test("自身の URL の抽出は、物理編の URL をトップに差し替え�
 });
 
 const xmlOf = (root: string, body: string): string =>
-  `<?xml version="1.0" encoding="UTF-8"?><${root} xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${body}</${root}>`;
+  `<?xml version="1.0" encoding="UTF-8"?><${root} xmlns="${SITEMAP_NS}">${body}</${root}>`;
 
 const entryOf = (name: string, url: string): string =>
   `<${name}><loc>${url}</loc></${name}>`;
@@ -269,6 +279,69 @@ test("サイトマップ抽出は loc の欠落・複数指定があるエント
         `${rootName}: ${label}`
       ).rejects.toThrow("ちょうど 1 件ない");
     }
+  }
+});
+
+test("サイトマップ抽出は別の名前空間の要素を数えず、接頭辞付きと拡張要素併記は通す", async ({
+  page,
+}) => {
+  const url = pageUrls[0];
+  const other = "https://example.invalid/ns";
+  for (const [rootName, entryName] of Object.entries(SITEMAP_KINDS) as [
+    keyof typeof SITEMAP_KINDS,
+    string,
+  ][]) {
+    const entry = entryOf(entryName, url);
+    const wrongRoots = {
+      名前空間なし: `<${rootName}>${entry}</${rootName}>`,
+      "異なる URI": `<${rootName} xmlns="${other}">${entry}</${rootName}>`,
+    };
+    for (const [label, xml] of Object.entries(wrongRoots)) {
+      await expect(
+        locsOf(page, xml, rootName),
+        `${rootName}: ルートが${label}`
+      ).rejects.toThrow("名前空間");
+    }
+
+    for (const ns of ["", other]) {
+      await expect(
+        locsOf(
+          page,
+          xmlOf(
+            rootName,
+            `<${entryName}><loc xmlns="${ns}">${url}</loc></${entryName}>`
+          ),
+          rootName
+        ),
+        `${rootName}: loc の名前空間が "${ns}"`
+      ).rejects.toThrow("ちょうど 1 件ない");
+      expect(
+        await locsOf(
+          page,
+          xmlOf(
+            rootName,
+            `<${entryName} xmlns="${ns}"><loc xmlns="${SITEMAP_NS}">${url}</loc></${entryName}>`
+          ),
+          rootName
+        ),
+        `${rootName}: エントリの名前空間が "${ns}"`
+      ).toEqual([]);
+    }
+
+    const prefixed = `<s:${rootName} xmlns:s="${SITEMAP_NS}"><s:${entryName}><s:loc>${url}</s:loc></s:${entryName}></s:${rootName}>`;
+    expect(
+      await locsOf(page, prefixed, rootName),
+      `${rootName}: 接頭辞付き`
+    ).toEqual([url]);
+
+    const extended = xmlOf(
+      rootName,
+      `<${entryName}><loc>${url}</loc><x:loc xmlns:x="${other}">${other}/a</x:loc></${entryName}>`
+    );
+    expect(
+      await locsOf(page, extended, rootName),
+      `${rootName}: 拡張要素の併記`
+    ).toEqual([url]);
   }
 });
 
