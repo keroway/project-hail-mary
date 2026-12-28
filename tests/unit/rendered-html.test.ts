@@ -821,14 +821,27 @@ const SECTION_ID_PREFIXES = {
 };
 
 // ゲート内を含む節の id（phaseNN など）。まとめ用の id なし div.phase は含まない。
-function sectionIds(htmlOf: (page: string) => string): [string, Set<string>][] {
+function sectionIdList(htmlOf: (page: string) => string): [string, string[]][] {
   return Object.entries(SECTION_ID_PREFIXES).map(([page, prefix]) => {
     const pattern = new RegExp(`^${prefix}\\d+$`);
     const ids = [...htmlTags(htmlOf(page))]
       .map(({ attrs }) => attrs.get("id") ?? "")
       .filter((id) => pattern.test(id));
-    return [page, new Set(ids)];
+    return [page, ids];
   });
+}
+
+function sectionIds(htmlOf: (page: string) => string): [string, Set<string>][] {
+  return sectionIdList(htmlOf).map(([page, ids]) => [page, new Set(ids)]);
+}
+
+// sectionIds は集合なので、同じ id の節が複数あることは別に検査する（#700）。
+function duplicatedSectionIds(htmlOf: (page: string) => string): string[] {
+  return sectionIdList(htmlOf).flatMap(([page, ids]) =>
+    [...new Set(ids.filter((id, i) => ids.indexOf(id) !== i))].map(
+      (id) => `${page}: ${id}`
+    )
+  );
 }
 
 function sectionCounts(htmlOf: (page: string) => string) {
@@ -899,6 +912,28 @@ describe("生成 HTML のストーリー順の網羅", () => {
     expect(linkedSections(broken)).toEqual(
       sectionLinks().filter((link) => link !== target)
     );
+  });
+});
+
+describe("生成 HTML の教科ページの節 ID", () => {
+  const htmlOf = (page: string) => rendered.get(page) ?? "";
+
+  it("各ページ内で重複しない", () => {
+    expect(duplicatedSectionIds(htmlOf)).toEqual([]);
+  });
+
+  it("ゲート外に追加した同じ id の節を、ページ名と id 付きで検出する", () => {
+    const physics = htmlOf("physics");
+    const broken = physics.replace(
+      "</main>",
+      '<div class="phase" id="phase02"></div></main>'
+    );
+    expect(broken).not.toBe(physics);
+    expect(
+      duplicatedSectionIds((page) =>
+        page === "physics" ? broken : htmlOf(page)
+      )
+    ).toEqual(["physics: phase02"]);
   });
 });
 
