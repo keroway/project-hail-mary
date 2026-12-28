@@ -33,7 +33,7 @@
  *
  * WCAG 1.4.3 が求めるのは**確定した表示状態**のコントラストであり、
  * フェードイン中の途中経過ではない。そこで解析前に遷移とアニメーションを
- * 止め、`.scroll-reveal` を最終状態へ固定する。
+ * 止め、`.scroll-reveal` を出現済み (`is-visible`) にする。
  *
  * **これは「違反を隠す」処理ではない。** 静的に指定された `opacity`
  * (例: 撤廃前の `.act-header--spoiler .act-range { opacity: 0.7 }`) は
@@ -218,7 +218,6 @@ async function expectStoryGateState(
  */
 const SETTLE_STYLE = [
   "*, *::before, *::after { transition: none !important; animation: none !important; }",
-  ".scroll-reveal { opacity: 1 !important; transform: none !important; }",
 ].join("\n");
 
 async function expectNoA11yViolations(
@@ -269,6 +268,12 @@ async function assertNoViolationsAfterSettle(
   options: { requireContrastMeasured?: boolean } = {}
 ) {
   await page.addStyleTag({ content: SETTLE_STYLE });
+  // 出現済みにして部品側の静的な指定(ロック項目の半透明など)を残す (#709)。
+  await page.evaluate(() => {
+    for (const el of document.querySelectorAll(".scroll-reveal")) {
+      el.classList.add("is-visible");
+    }
+  });
   // スタイル適用が反映されてから解析する。
   await expect
     .poll(() =>

@@ -1196,9 +1196,13 @@ html[data-motion='reduced']::view-transition-old(*),
 html[data-motion='reduced']::view-transition-new(*) {
   animation: none !important;
 }
-html[data-motion='reduced'] .scroll-reveal {
+html[data-motion='reduced'] .scroll-reveal:not(.is-visible) {
   opacity: 1;
-  transform: none;
+  translate: none;
+}
+/* 出現前でもロック項目は半透明のままにする（直前の規則と同じ詳細度で後に置く） */
+html[data-motion='reduced'] .timeline-item.is-locked {
+  opacity: 0.5;
 }
 
 html:not([data-motion='reduced']) .nav-link.active,
@@ -1207,22 +1211,33 @@ html:not([data-motion='reduced']) .nav-home.active {
 }
 
 /* ===== Scroll reveal ===== */
+/* 出現前の状態だけを指定し、出現後は部品側の opacity / transform を効かせる (#709)。
+   ずらしは transform ではなく translate で行い、ホバー移動と競合させない。 */
 .scroll-reveal {
-  opacity: 0;
-  transform: translateY(28px);
-  transition: opacity 0.7s cubic-bezier(0.22, 1, 0.36, 1),
-              transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+  --reveal-delay: 0s;
+  transition: opacity 0.7s cubic-bezier(0.22, 1, 0.36, 1) var(--reveal-delay),
+              translate 0.7s cubic-bezier(0.22, 1, 0.36, 1) var(--reveal-delay);
 }
-.scroll-reveal.is-visible {
-  opacity: 1;
-  transform: translateY(0);
+.scroll-reveal:not(.is-visible) {
+  opacity: 0;
+  translate: 0 28px;
+}
+/* 部品側の遷移を残す。段差の遅延は出現 (opacity / translate) だけに掛ける */
+.subject-card.scroll-reveal,
+.timeline-item.scroll-reveal {
+  transition: border-color var(--transition-base),
+              background var(--transition-base),
+              transform var(--transition-base),
+              box-shadow var(--transition-expressive),
+              opacity 0.7s cubic-bezier(0.22, 1, 0.36, 1) var(--reveal-delay),
+              translate 0.7s cubic-bezier(0.22, 1, 0.36, 1) var(--reveal-delay);
 }
 /* Stagger children in grids */
-.scroll-reveal:nth-child(2) { transition-delay: 0.08s; }
-.scroll-reveal:nth-child(3) { transition-delay: 0.16s; }
-.scroll-reveal:nth-child(4) { transition-delay: 0.24s; }
-.scroll-reveal:nth-child(5) { transition-delay: 0.32s; }
-.scroll-reveal:nth-child(6) { transition-delay: 0.40s; }
+.scroll-reveal:nth-child(2) { --reveal-delay: 0.08s; }
+.scroll-reveal:nth-child(3) { --reveal-delay: 0.16s; }
+.scroll-reveal:nth-child(4) { --reveal-delay: 0.24s; }
+.scroll-reveal:nth-child(5) { --reveal-delay: 0.32s; }
+.scroll-reveal:nth-child(6) { --reveal-delay: 0.40s; }
 
 /* ===== Floating mascot ===== */
 .scroll-mascot {

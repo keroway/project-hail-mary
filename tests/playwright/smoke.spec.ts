@@ -118,6 +118,58 @@ test("動きを少なめにすると画面外の本文ブロックも最初か�
   }
 });
 
+// 出現演出の CSS が部品側の指定を上書きしないことを検査する (#709)
+for (const { path, selector } of [
+  { path: "/", selector: ".subject-card" },
+  { path: "/story/", selector: ".timeline-item" },
+]) {
+  test(`${path} の ${selector} は出現後のホバーで移動する (#709)`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await page.addInitScript(() => {
+      window.localStorage.setItem("hailmary-chapter", "25");
+      window.localStorage.setItem("hailmary-onboarded", "true");
+    });
+    await page.goto(path);
+    const target = page.locator(selector).first();
+    await target.scrollIntoViewIfNeeded();
+    await expect(target).toHaveCSS("opacity", "1");
+    await target.hover();
+    await expect(target).toHaveCSS(
+      "transform",
+      selector === ".subject-card"
+        ? "matrix(1.01, 0, 0, 1.01, 0, -6)"
+        : "matrix(1, 0, 0, 1, 8, 0)"
+    );
+  });
+}
+
+for (const reducedMotion of ["no-preference", "reduce"] as const) {
+  test(`未読了の /story/ のロック項目は半透明になり、解放すると不透明になる（${reducedMotion}）(#709)`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion });
+    await page.goto("/story/");
+    const locked = page.locator(".timeline-item.is-locked");
+    await expect(locked).toHaveCount(6);
+    for (const item of await locked.all()) {
+      await item.scrollIntoViewIfNeeded();
+      await expect(item).toHaveClass(/is-visible/);
+      await expect(item).toHaveCSS("opacity", "0.5");
+    }
+
+    await page.evaluate(() => {
+      window.localStorage.setItem("hailmary-chapter", "25");
+      window.dispatchEvent(
+        new StorageEvent("storage", { key: "hailmary-chapter" })
+      );
+    });
+    await expect(locked).toHaveCount(0);
+    await expectRevealedOnScroll(page, ".timeline-item[data-min-chapter]");
+  });
+}
+
 test("/404 ページがカスタム 404 コンテンツを表示する", async ({ page }) => {
   const errors: string[] = [];
   const pageErrors: string[] = [];
