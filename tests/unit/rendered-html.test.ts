@@ -660,13 +660,26 @@ function declaredDescription(source: string): string | undefined {
   }
 }
 
+// 属性値の文字参照を1回だけ戻す（Astro は & を &#38; などにする）。
+const ENTITIES: Record<string, string> = {
+  "&#38;": "&",
+  "&amp;": "&",
+  "&#34;": '"',
+  "&quot;": '"',
+  "&#39;": "'",
+  "&lt;": "<",
+  "&gt;": ">",
+};
+const decodeAttr = (value: string) =>
+  value.replace(/&(?:#\d+|\w+);/g, (ref) => ENTITIES[ref] ?? ref);
+
 function descriptionProblems(
   declared: Map<string, string | undefined>,
   htmlOf: (page: string) => string
 ): string[] {
   const seen = new Map<string, string>();
   return [...declared].flatMap(([page, expected]) => {
-    if (!expected) return [`${page}: 説明文の指定がない`];
+    if (!expected?.trim()) return [`${page}: 説明文の指定がない`];
     const problems: string[] = [];
     const other = seen.get(expected);
     if (other) problems.push(`${page}: ${other} と説明文が重複`);
@@ -688,7 +701,7 @@ function descriptionProblems(
         .filter(
           ({ attrs }) => (attrs.get("property") ?? attrs.get("name")) === key
         )
-        .map(({ attrs }) => attrs.get("content"));
+        .map(({ attrs }) => decodeAttr(attrs.get("content") ?? ""));
     }
     for (const [key, values] of Object.entries(outputs)) {
       if (values.length !== 1 || values[0] !== expected) {
@@ -720,9 +733,22 @@ describe("生成 HTML のページ固有の説明文", () => {
     expect(declaredDescription('<BaseLayout section="x">a</BaseLayout>')).toBe(
       undefined
     );
+    for (const blank of [undefined, " "]) {
+      expect(
+        descriptionProblems(declared().set("index", blank), htmlOf)
+      ).toEqual(["index: 説明文の指定がない"]);
+    }
+  });
+
+  it("属性値の文字参照は戻してから比較する", () => {
+    const meta = ["description", "og:description", "twitter:description"]
+      .map((key) => `<meta name="${key}" content="R&#38;D">`)
+      .join("");
+    const json =
+      '<script type="application/ld+json">{"@graph":[{"@id":"#webpage","description":"R&D"}]}</script>';
     expect(
-      descriptionProblems(declared().set("index", undefined), htmlOf)
-    ).toEqual(["index: 説明文の指定がない"]);
+      descriptionProblems(new Map([["p", "R&D"]]), () => meta + json)
+    ).toEqual([]);
   });
 
   it("別ページとの重複を検出する", () => {
