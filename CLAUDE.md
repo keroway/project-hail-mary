@@ -56,11 +56,11 @@ tests/
 │   ├── nav-active-state.spec.ts # SPA遷移後のナビ active/aria-current 更新
 │   └── sitemap.spec.ts         # robots.txt の全体許可と、案内する sitemap-index.xml と配下サイトマップが公開7ページだけを重複なく収録すること、各ページの canonical・og:url・構造化データの URL が自身を指すことを検査
 └── unit/                        # Vitest ユニットテスト
-    ├── astro-tags.ts           # .astro の描画対象タグを読む共通ヘルパー（citations / story-link-gate-sync が使用）
+    ├── astro-tags.ts           # .astro の描画対象タグを読む共通ヘルパー（citations / story-link-gate-sync / rendered-html が使用）
     ├── spoiler-terms.ts        # ネタバレ検査の語彙（spoiler-gate / rendered-html が使用）
     ├── diagram-scale.ts        # global.css から図の文字倍率を読む共通ヘルパー
     ├── fixtures/FalseConditional.astro # rendered-html.test.ts の回帰ケース（定数 false の分岐）
-    ├── rendered-html.test.ts   # 生成HTMLでストーリー順リンクの遷移先アンカーと教科ページ全節の網羅・ページ内アンカーと本文スキップリンクの遷移先・内部リンクの末尾スラッシュと遷移先ページの実在・出典一覧の描画・共有カード画像と public の実ファイルの一致を検証
+    ├── rendered-html.test.ts   # 生成HTMLでストーリー順リンクの遷移先アンカーと教科ページ全節の網羅・ページ内アンカーと本文スキップリンクの遷移先・内部リンクの末尾スラッシュと遷移先ページの実在・出典一覧の描画・共有カード画像と public の実ファイルの一致・ページ固有の説明文と検索/共有用メタデータの一致を検証
     ├── base-layout-fouc-sync.test.ts # BaseLayout.astro の FOUC防止インラインスクリプトとDEFAULT_UI_PREFSのキー集合一致を検証
     ├── chapter.test.ts
     ├── citations.test.ts

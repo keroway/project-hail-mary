@@ -1,4 +1,4 @@
-import { readdirSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { experimental_AstroContainer as AstroContainer } from "astro/container";
 import sharp from "sharp";
 import { beforeAll, describe, expect, it } from "vitest";
@@ -12,6 +12,7 @@ import Notes from "../../src/pages/notes.astro";
 import Physics from "../../src/pages/physics.astro";
 import Story from "../../src/pages/story.astro";
 import { diffPaths, pagePathsFromFiles } from "../playwright/pages";
+import { attrOf, renderedTags } from "./astro-tags";
 import FalseConditional from "./fixtures/FalseConditional.astro";
 import { MISSION_TERMS, PROPER_NOUN_TERMS } from "./spoiler-terms";
 
@@ -592,15 +593,20 @@ function robotsOf(html: string): string[] {
   });
 }
 
-function webPageTypesOf(html: string): string[] {
+function webPageOf(html: string) {
   const json = html.match(
     /<script\b[^>]*type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/
   )?.[1];
-  const graph: { "@type"?: string | string[]; "@id"?: string }[] = JSON.parse(
-    json ?? "{}"
-  )["@graph"];
-  const webPage = graph.find((node) => node["@id"]?.endsWith("#webpage"));
-  return [webPage?.["@type"] ?? []].flat();
+  const graph: {
+    "@type"?: string | string[];
+    "@id"?: string;
+    description?: string;
+  }[] = JSON.parse(json ?? "{}")["@graph"];
+  return graph.find((node) => node["@id"]?.endsWith("#webpage"));
+}
+
+function webPageTypesOf(html: string): string[] {
+  return [webPageOf(html)?.["@type"] ?? []].flat();
 }
 
 describe("生成 HTML の検索向けメタ情報", () => {
@@ -644,6 +650,133 @@ describe("生成 HTML の検索向けメタ情報", () => {
       "LearningResource",
     ]);
   });
+});
+
+// 公開ページの固有の説明文と、検索・共有用の4出力を照合する（#695）。
+// トップの指定文は BaseLayout の既定文と同じなので、指定の有無はソースで見る。
+function declaredDescription(source: string): string | undefined {
+  for (const { name, attrs } of renderedTags(source)) {
+    if (name === "BaseLayout") return attrOf(attrs, "description");
+  }
+}
+
+// 属性値の文字参照を1回だけ戻す（Astro は & を &#38; などにする）。
+const ENTITIES: Record<string, string> = {
+  "&#38;": "&",
+  "&amp;": "&",
+  "&#34;": '"',
+  "&quot;": '"',
+  "&#39;": "'",
+  "&lt;": "<",
+  "&gt;": ">",
+};
+const decodeAttr = (value: string) =>
+  value.replace(/&(?:#\d+|\w+);/g, (ref) => ENTITIES[ref] ?? ref);
+
+function descriptionProblems(
+  declared: Map<string, string | undefined>,
+  htmlOf: (page: string) => string
+): string[] {
+  const seen = new Map<string, string>();
+  return [...declared].flatMap(([page, expected]) => {
+    if (!expected?.trim()) return [`${page}: 説明文の指定がない`];
+    const problems: string[] = [];
+    const other = seen.get(expected);
+    if (other) problems.push(`${page}: ${other} と説明文が重複`);
+    seen.set(expected, page);
+
+    const html = htmlOf(page);
+    const metas = [...htmlTags(html)].filter(
+      ({ name, inTemplate }) => name === "meta" && !inTemplate
+    );
+    const outputs: Record<string, (string | undefined)[]> = {
+      "JSON-LD": [webPageOf(html)?.description],
+    };
+    for (const key of [
+      "description",
+      "og:description",
+      "twitter:description",
+    ]) {
+      outputs[key] = metas
+        .filter(
+          ({ attrs }) => (attrs.get("property") ?? attrs.get("name")) === key
+        )
+        .map(({ attrs }) => decodeAttr(attrs.get("content") ?? ""));
+    }
+    for (const [key, values] of Object.entries(outputs)) {
+      if (values.length !== 1 || values[0] !== expected) {
+        problems.push(`${page} ${key}: 指定文と一致しない`);
+      }
+    }
+    return problems;
+  });
+}
+
+describe("生成 HTML のページ固有の説明文", () => {
+  const htmlOf = (page: string) => rendered.get(page) ?? "";
+  const declared = () =>
+    new Map(
+      Object.keys(PAGES)
+        .filter((page) => page !== "404")
+        .map((page) => [
+          page,
+          declaredDescription(readFileSync(`src/pages/${page}.astro`, "utf-8")),
+        ])
+    );
+
+  it("公開ページの指定文は相互に異なり、4出力がその指定文に一致する", () => {
+    expect(declared().size).toBe(7);
+    expect(descriptionProblems(declared(), htmlOf)).toEqual([]);
+  });
+
+  it("指定の欠落を検出する", () => {
+    expect(declaredDescription('<BaseLayout section="x">a</BaseLayout>')).toBe(
+      undefined
+    );
+    for (const blank of [undefined, " "]) {
+      expect(
+        descriptionProblems(declared().set("index", blank), htmlOf)
+      ).toEqual(["index: 説明文の指定がない"]);
+    }
+  });
+
+  it("属性値の文字参照は戻してから比較する", () => {
+    const meta = ["description", "og:description", "twitter:description"]
+      .map((key) => `<meta name="${key}" content="R&#38;D">`)
+      .join("");
+    const json =
+      '<script type="application/ld+json">{"@graph":[{"@id":"#webpage","description":"R&D"}]}</script>';
+    expect(
+      descriptionProblems(new Map([["p", "R&D"]]), () => meta + json)
+    ).toEqual([]);
+  });
+
+  it("別ページとの重複を検出する", () => {
+    const pages = declared();
+    pages.set("physics", pages.get("math"));
+    expect(
+      descriptionProblems(pages, (page) =>
+        htmlOf(page === "physics" ? "math" : page)
+      )
+    ).toEqual(["physics: math と説明文が重複"]);
+  });
+
+  it.each(["og:description", "twitter:description"])(
+    "%s だけの不一致を検出する",
+    (key) => {
+      const physics = htmlOf("physics");
+      const broken = physics.replace(
+        new RegExp(`(="${key}" content=")[^"]*`),
+        "$1別の説明"
+      );
+      expect(broken).not.toBe(physics);
+      expect(
+        descriptionProblems(declared(), (page) =>
+          page === "physics" ? broken : htmlOf(page)
+        )
+      ).toEqual([`physics ${key}: 指定文と一致しない`]);
+    }
+  );
 });
 
 // トップの教科カードの節数は固定の文字列なので、教科ページの節と照合する（#640）。
