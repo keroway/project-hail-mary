@@ -87,4 +87,45 @@ describe("ScienceDiagram のホーマン遷移図: 「内側軌道」の文字�
       expect(farthest < r - 1 || nearest > r + 1).toBe(true);
     }
   });
+
+  // 軌道名以外の caption は図の説明文(複数行可)
+  const description = [
+    ...block.matchAll(
+      /<text x="([\d.]+)" y="([\d.]+)" class="diagram-caption">([^<]+)</g
+    ),
+  ]
+    .filter((m) => !m[3].endsWith("軌道"))
+    .map((m) => ({ x: Number(m[1]), y: Number(m[2]), text: m[3] }));
+
+  it.each(scales)(
+    "拡大率 %s で説明文が円周と交差せず viewBox 内に収まる",
+    (scale) => {
+      const viewBox = block.match(/viewBox="0 0 ([\d.]+) ([\d.]+)"/);
+      const [width, height] = [Number(viewBox?.[1]), Number(viewBox?.[2])];
+      const em = basePx * scale;
+      expect(description.map((line) => line.text).join("")).toBe(
+        "2回だけ速度を変えて、燃料を節約しながら円軌道を乗り換える"
+      );
+      for (const { x, y, text } of description) {
+        // 数字も含め全文字を 1em 幅として安全側に見積もる
+        const [left, right] = [x, x + [...text].length * em];
+        const [top, bottom] = [y - em, y + em / 4];
+        expect(left).toBeGreaterThanOrEqual(0);
+        expect(right).toBeLessThanOrEqual(width);
+        expect(top).toBeGreaterThanOrEqual(0);
+        expect(bottom).toBeLessThanOrEqual(height);
+        for (const [cx, cy, r] of circles) {
+          const nearest = Math.hypot(
+            Math.max(left - cx, 0, cx - right),
+            Math.max(top - cy, 0, cy - bottom)
+          );
+          const farthest = Math.hypot(
+            Math.max(cx - left, right - cx),
+            Math.max(cy - top, bottom - cy)
+          );
+          expect(farthest < r - 1 || nearest > r + 1).toBe(true);
+        }
+      }
+    }
+  );
 });
