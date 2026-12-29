@@ -1,4 +1,17 @@
-import { expect, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
+
+// 動く記号を animateMotion の経路で特定する(#715)。
+const MOTION_ROUTES = [
+  { name: "光→光反応", path: "M136,74 L206,74" },
+  { name: "光反応→カルビン回路", path: "M356,80 L404,80" },
+  { name: "光反応→生成物", path: "M280,108 L280,144" },
+  { name: "カルビン回路→生成物", path: "M478,108 L478,144" },
+];
+
+const photosynthesisSvg = (page: Page) =>
+  page.locator("svg", {
+    has: page.getByTestId("photosynthesis-static-flow"),
+  });
 
 // 動き「少なめ」では diagram-anim が display:none になる。
 // 光合成図の4経路(光→光反応、光反応→カルビン回路、各反応→生成物)は
@@ -12,6 +25,13 @@ test.describe("光合成図の静的な流れ矢印(#462)", () => {
       "data-motion",
       "reduced"
     );
+
+    // 経路の一覧に無い動く記号も漏らさないよう、図内の全記号を調べる(#715)。
+    const markers = photosynthesisSvg(page).locator(":has(> animateMotion)");
+    await expect(markers).not.toHaveCount(0);
+    for (const marker of await markers.all()) {
+      await expect(marker).toBeHidden();
+    }
 
     const flow = page.getByTestId("photosynthesis-static-flow");
     await expect(flow).toBeVisible();
@@ -112,11 +132,22 @@ test.describe("光合成図の静的な流れ矢印(#462)", () => {
     }
   });
 
-  test("通常の動きでは静的な矢印は隠れる", async ({ page }) => {
+  test("通常の動きでは静的な矢印は隠れ、4経路の動く記号が表示される", async ({
+    page,
+  }) => {
     await page.emulateMedia({ reducedMotion: "no-preference" });
     await page.goto("/biology/");
 
     await expect(page.locator("html")).not.toHaveAttribute("data-motion");
     await expect(page.getByTestId("photosynthesis-static-flow")).toBeHidden();
+
+    const svg = photosynthesisSvg(page);
+    for (const { name, path } of MOTION_ROUTES) {
+      const markers = svg.locator(`:has(> animateMotion[path="${path}"])`);
+      await expect(markers, `${name}: 動く記号がある`).not.toHaveCount(0);
+      for (const marker of await markers.all()) {
+        await expect(marker, `${name}: 動く記号が表示される`).toBeVisible();
+      }
+    }
   });
 });
