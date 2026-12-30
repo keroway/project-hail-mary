@@ -137,6 +137,8 @@ describe("statusLabel", () => {
 describe("readChapter/setChapter", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
+    // 保存失敗時の上書き値はモジュール変数なので、次のケースへ持ち越さない
+    syncChapterFromStorage();
   });
 
   it("localStorageが例外を投げても0（未読）にフォールバックする", () => {
