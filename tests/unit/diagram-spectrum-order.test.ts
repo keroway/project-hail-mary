@@ -24,8 +24,34 @@ function visibleRange(svg: string): { start: number; end: number } {
   return { start, end: start + Number(attr(tag as string, "width")) };
 }
 
+/** 可視光のグラデーションが水平かつ左から右に指定されているか */
+function isLeftToRight(svg: string): boolean {
+  const tag = svg.match(/<linearGradient id="spectrumVisible"[^>]*>/)?.[0];
+  if (!tag) return false;
+  const [x1, x2, y1, y2] = ["x1", "x2", "y1", "y2"].map((name) =>
+    Number.parseFloat(attr(tag, name) ?? "")
+  );
+  return x1 < x2 && y1 === y2;
+}
+
 describe("ScienceDiagram spectrum の可視光の並び", () => {
   const svg = spectrumSvg();
+
+  it("グラデーションは水平かつ左から右に向かう", () => {
+    expect(isLeftToRight(svg)).toBe(true);
+  });
+
+  it("x1 と x2 を入れ替えた指定は不合格になる", () => {
+    const swapped = svg.replace(
+      /<linearGradient id="spectrumVisible"[^>]*>/,
+      (tag) =>
+        tag
+          .replace(/\sx1="[^"]*"/, ` x1="${attr(tag, "x2")}"`)
+          .replace(/\sx2="[^"]*"/, ` x2="${attr(tag, "x1")}"`)
+    );
+    expect(swapped).not.toBe(svg);
+    expect(isLeftToRight(swapped)).toBe(false);
+  });
 
   it("短波長側(左)から 紫・青・緑・黄・橙・赤 の順に塗る", () => {
     const gradient = svg.match(
