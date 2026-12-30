@@ -685,6 +685,7 @@ function webPageOf(html: string) {
   const graph: {
     "@type"?: string | string[];
     "@id"?: string;
+    name?: string;
     description?: string;
   }[] = JSON.parse(json ?? "{}")["@graph"];
   return graph.find((node) => node["@id"]?.endsWith("#webpage"));
@@ -862,6 +863,117 @@ describe("生成 HTML のページ固有の説明文", () => {
       ).toEqual([`physics ${key}: 指定文と一致しない`]);
     }
   );
+});
+
+// 公開ページの文書タイトルが固有で、共有用の3出力がそれに一致することを照合する（#728）。
+// section の指定漏れは4出力が揃ってトップと同名になるため、重複でも検出する。
+function titleProblems(
+  pages: string[],
+  htmlOf: (page: string) => string
+): string[] {
+  const seen = new Map<string, string>();
+  return pages.flatMap((page) => {
+    const html = htmlOf(page);
+    // 本文の SVG にも <title> があり得るので、head だけを見る。
+    const head = html.slice(0, html.indexOf("</head>"));
+    const titles = [...head.matchAll(/<title>([\s\S]*?)<\/title>/g)].map(
+      ([, text]) => decodeAttr(text)
+    );
+    const [title] = titles;
+    if (titles.length !== 1 || !title.trim()) {
+      return [`${page}: 文書タイトルが1件ではないか空`];
+    }
+    const problems: string[] = [];
+    const other = seen.get(title);
+    if (other) problems.push(`${page}: ${other} とタイトルが重複`);
+    seen.set(title, page);
+
+    const metas = [...htmlTags(html)].filter(
+      ({ name, inTemplate }) => name === "meta" && !inTemplate
+    );
+    const outputs: Record<string, (string | undefined)[]> = {
+      "JSON-LD": [webPageOf(html)?.name],
+    };
+    for (const key of ["og:title", "twitter:title"]) {
+      outputs[key] = metas
+        .filter(
+          ({ attrs }) => (attrs.get("property") ?? attrs.get("name")) === key
+        )
+        .map(({ attrs }) => decodeAttr(attrs.get("content") ?? ""));
+    }
+    for (const [key, values] of Object.entries(outputs)) {
+      if (values.length !== 1 || values[0] !== title) {
+        problems.push(`${page} ${key}: 文書タイトルと一致しない`);
+      }
+    }
+    return problems;
+  });
+}
+
+describe("生成 HTML のページタイトル", () => {
+  const htmlOf = (page: string) => rendered.get(page) ?? "";
+  // トップを先頭にして、同名になったページの側を報告する。
+  const pages = [
+    "index",
+    ...Object.keys(PAGES).filter((page) => page !== "404" && page !== "index"),
+  ];
+  const withPhysics = (broken: string) => (page: string) =>
+    page === "physics" ? broken : htmlOf(page);
+  const titleOf = (html: string) =>
+    html.match(/<title>([\s\S]*?)<\/title>/)?.[1] ?? "";
+
+  it("公開ページの文書タイトルは相互に異なり、共有用の3出力が一致する", () => {
+    expect(pages).toHaveLength(7);
+    expect(titleProblems(pages, htmlOf)).toEqual([]);
+  });
+
+  it("教科ページの4出力がトップと同名なら検出する", () => {
+    const physics = htmlOf("physics");
+    const broken = physics.replaceAll(
+      titleOf(physics),
+      titleOf(htmlOf("index"))
+    );
+    expect(broken).not.toBe(physics);
+    expect(titleProblems(pages, withPhysics(broken))).toEqual([
+      "physics: index とタイトルが重複",
+    ]);
+  });
+
+  it.each(["og:title", "twitter:title"])("%s だけの不一致を検出する", (key) => {
+    const physics = htmlOf("physics");
+    const broken = physics.replace(
+      new RegExp(`(="${key}" content=")[^"]*`),
+      "$1別の名前"
+    );
+    expect(broken).not.toBe(physics);
+    expect(titleProblems(pages, withPhysics(broken))).toEqual([
+      `physics ${key}: 文書タイトルと一致しない`,
+    ]);
+  });
+
+  it("WebPage.name だけの不一致を検出する", () => {
+    const physics = htmlOf("physics");
+    const broken = physics.replace(
+      `"name":"${titleOf(physics)}"`,
+      '"name":"別の名前"'
+    );
+    expect(broken).not.toBe(physics);
+    expect(titleProblems(pages, withPhysics(broken))).toEqual([
+      "physics JSON-LD: 文書タイトルと一致しない",
+    ]);
+  });
+
+  it("空の文書タイトルを検出する", () => {
+    const physics = htmlOf("physics");
+    const broken = physics.replace(
+      `<title>${titleOf(physics)}</title>`,
+      "<title> </title>"
+    );
+    expect(broken).not.toBe(physics);
+    expect(titleProblems(pages, withPhysics(broken))).toEqual([
+      "physics: 文書タイトルが1件ではないか空",
+    ]);
+  });
 });
 
 // トップの教科カードの節数は固定の文字列なので、教科ページの節と照合する（#640）。
