@@ -6,12 +6,13 @@ body:
   - type: dropdown
     id: page
     attributes:
-      label: 対象の教科ページ
+      label: 対象ページ
       options:
         - 物理（physics）
         - 化学（chemistry）
         - 生物（biology）
         - 数学（math）
+        - 余談・コラム（notes）
         - ストーリー・トップ
         - その他
     validations:
