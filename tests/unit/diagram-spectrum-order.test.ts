@@ -43,8 +43,11 @@ describe("ScienceDiagram spectrum の可視光の並び", () => {
 
   it("x1 と x2 を入れ替えた指定は不合格になる", () => {
     const swapped = svg.replace(
-      'x1="0%" y1="0%" x2="100%"',
-      'x1="100%" y1="0%" x2="0%"'
+      /<linearGradient id="spectrumVisible"[^>]*>/,
+      (tag) =>
+        tag
+          .replace(/\sx1="[^"]*"/, ` x1="${attr(tag, "x2")}"`)
+          .replace(/\sx2="[^"]*"/, ` x2="${attr(tag, "x1")}"`)
     );
     expect(swapped).not.toBe(svg);
     expect(isLeftToRight(swapped)).toBe(false);
