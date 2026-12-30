@@ -339,6 +339,98 @@ describe("生成 HTML の内部リンク", () => {
   });
 });
 
+// 初期HTMLの共通ナビは、JavaScript の更新前から現在地を示す（#731）。
+// active と aria-current の付くリンクを別々に集め、片方の欠落も検出する。
+function navStateProblems(page: string, html: string): string[] {
+  const links = [...htmlTags(html)].filter(
+    ({ name, attrs }) => name === "a" && attrs.has("data-nav-link")
+  );
+  const hrefOf = page === "index" ? "/" : `/${page}/`;
+  const expected = page === "404" ? [] : [hrefOf];
+  const actual = {
+    active: links
+      .filter(({ attrs }) =>
+        attrs.get("class")?.split(/\s+/).includes("active")
+      )
+      .map(({ attrs }) => attrs.get("href")),
+    "aria-current": links
+      .filter(({ attrs }) => attrs.has("aria-current"))
+      .map(({ attrs }) =>
+        attrs.get("aria-current") === "page"
+          ? attrs.get("href")
+          : `${attrs.get("href")}=${attrs.get("aria-current")}`
+      ),
+  };
+  const problems = Object.entries(actual).flatMap(([key, hrefs]) =>
+    hrefs.join() === expected.join()
+      ? []
+      : [`${key}: ${hrefs.join(", ") || "なし"}`]
+  );
+  return links.length === 7
+    ? problems
+    : [`ナビのリンクが ${links.length} 件`, ...problems];
+}
+
+describe("生成 HTML の共通ナビの現在地", () => {
+  const htmlOf = (page: string) => rendered.get(page) ?? "";
+
+  it.each(Object.keys(PAGES))(
+    "%s は現在地のリンクだけに active と aria-current=page を持つ(404 は0件)",
+    (page) => {
+      expect(navStateProblems(page, htmlOf(page))).toEqual([]);
+    }
+  );
+
+  const CURRENT =
+    'href="/physics/" class="nav-link active" data-nav-link aria-current="page"';
+  const PLAIN = 'href="/physics/" class="nav-link" data-nav-link';
+  const OTHER = 'href="/math/" class="nav-link" data-nav-link';
+  const OTHER_CURRENT =
+    'href="/math/" class="nav-link active" data-nav-link aria-current="page"';
+
+  it.each([
+    [
+      "別リンクへの付け替え",
+      [
+        [CURRENT, PLAIN],
+        [OTHER, OTHER_CURRENT],
+      ],
+      ["active: /math/", "aria-current: /math/"],
+    ],
+    [
+      "重複",
+      [[OTHER, OTHER_CURRENT]],
+      ["active: /physics/, /math/", "aria-current: /physics/, /math/"],
+    ],
+    [
+      "active の欠落",
+      [[CURRENT, CURRENT.replace(" active", "")]],
+      ["active: なし"],
+    ],
+    [
+      "aria-current の欠落",
+      [[CURRENT, CURRENT.replace(' aria-current="page"', "")]],
+      ["aria-current: なし"],
+    ],
+  ])("%sを検出する", (_, replacements, problems) => {
+    let broken = htmlOf("physics");
+    for (const [from, to] of replacements) {
+      expect(broken).toContain(from);
+      broken = broken.replace(from, to);
+    }
+    expect(navStateProblems("physics", broken)).toEqual(problems);
+  });
+
+  it("404 に付いた現在地を検出する", () => {
+    const html = htmlOf("404");
+    expect(html).toContain(PLAIN);
+    expect(navStateProblems("404", html.replace(PLAIN, CURRENT))).toEqual([
+      "active: /physics/",
+      "aria-current: /physics/",
+    ]);
+  });
+});
+
 describe("生成 HTML の出典一覧", () => {
   it("citations.ts の全 URL が対応する節の一覧にリンクとして描画される", () => {
     expect(missingCitationLinks((page) => rendered.get(page) ?? "")).toEqual(
