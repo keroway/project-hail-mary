@@ -675,6 +675,20 @@ async function shareImageProblems(
       : [`${key}: ${values.join(", ") || "なし"}`];
   });
 
+  // 代替テキストは文言を固定せず、各1件・空白以外・両者一致を求める（#744）。
+  const alts = ["og:image:alt", "twitter:image:alt"].map((key) => {
+    const values = metas.get(key) ?? [];
+    const ok = values.length === 1 && values[0].trim() !== "";
+    if (!ok) {
+      const found = values.map((value) => JSON.stringify(value)).join(", ");
+      problems.push(`${key}: ${found || "なし"}`);
+    }
+    return ok ? values[0] : undefined;
+  });
+  if (alts.every((alt) => alt !== undefined) && alts[0] !== alts[1]) {
+    problems.push("og:image:alt と twitter:image:alt が不一致");
+  }
+
   const images = ["og:image", "twitter:image"].flatMap((key) =>
     (metas.get(key) ?? []).map((url) => [key, url])
   );
@@ -739,6 +753,45 @@ describe("生成 HTML の共有カード画像", () => {
     );
     expect(broken).not.toBe(html);
     expect(await shareImageProblems(broken)).toEqual(["twitter:image: なし"]);
+  });
+
+  const altTag = (key: string) =>
+    new RegExp(`<meta\\b[^>]*="${key}"[^>]*>`, "g");
+
+  it.each([
+    [
+      "片方の欠落",
+      (html: string) => html.replace(altTag("twitter:image:alt"), ""),
+      [/^twitter:image:alt: なし$/],
+    ],
+    [
+      "両方の空欄",
+      (html: string) =>
+        html.replace(/<meta\b[^>]*="(?:og|twitter):image:alt"[^>]*>/g, (tag) =>
+          tag.replace(/content="[^"]*"/, 'content=" "')
+        ),
+      [/^og:image:alt: " "$/, /^twitter:image:alt: " "$/],
+    ],
+    [
+      "片方の文言変更",
+      (html: string) =>
+        html.replace(altTag("twitter:image:alt"), (tag) =>
+          tag.replace('content="', 'content="別の')
+        ),
+      [/^og:image:alt と twitter:image:alt が不一致$/],
+    ],
+    [
+      "重複",
+      (html: string) => html.replace(altTag("og:image:alt"), "$&$&"),
+      [/^og:image:alt: ".+", ".+"$/],
+    ],
+  ])("代替テキストの%sを検出する", async (_, mutate, expected) => {
+    const html = rendered.get("physics") ?? "";
+    const broken = mutate(html);
+    expect(broken).not.toBe(html);
+    expect(await shareImageProblems(broken)).toEqual(
+      expected.map((pattern) => expect.stringMatching(pattern))
+    );
   });
 
   it.each([
