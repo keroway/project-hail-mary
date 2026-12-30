@@ -364,10 +364,12 @@ describe("生成 HTML の出典一覧", () => {
 // 参照属性の有無によらず全図を列挙し、図ごとに自身の空でない説明段落を
 // 参照しているかを調べる（#727）。template 内の図も含む。
 function diagramsOf(html: string): { id?: string; problem?: string }[] {
-  const blocks =
-    html.match(
-      /<svg\b[^>]*\bclass="science-diagram-svg\b[\s\S]*?<\/figure>/g
-    ) ?? [];
+  // 先読みで閉じタグまでを取り、同じ figure 内の2個目以降の svg も列挙する。
+  const blocks = [
+    ...html.matchAll(
+      /<svg\b[^>]*\bclass="science-diagram-svg\b(?=([\s\S]*?<\/figure>))/g
+    ),
+  ].map(([start, rest]) => start + rest);
   return blocks.map((block, i) => {
     const ref = block.match(/^<svg\b[^>]*\saria-describedby="([^"]*)"/)?.[1];
     const [, id, text] =
@@ -418,6 +420,18 @@ describe("生成 HTML の科学図のキャプション", () => {
     expect(broken).not.toContain(`"${id}"`);
     expect(diagramProblems(broken)).toEqual([
       "図0: aria-describedby=undefined 説明段落=undefined",
+    ]);
+  });
+
+  it("同じ figure 内の2個目の svg も検査する", () => {
+    const html = rendered.get("math") ?? "";
+    const broken = html.replace(
+      /<svg\b[^>]*\bclass="science-diagram-svg\b[\s\S]*?<\/svg>/,
+      '$&<svg class="science-diagram-svg" aria-describedby="missing"></svg>'
+    );
+    expect(broken).not.toBe(html);
+    expect(diagramProblems(broken)).toEqual([
+      expect.stringContaining("図1: aria-describedby=missing "),
     ]);
   });
 
