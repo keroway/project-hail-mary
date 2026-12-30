@@ -51,6 +51,8 @@ html[data-diagram-scale='large'] {
 /* 薄い色の文字 (color / fill) はこのトークン経由でまとめて明るくする (#573) */
 html[data-contrast='high'] {
   --dim-star: #c5d8ea;
+  /* 半透明の文字は var(--soft-text, 元の色) と書く。標準では未定義なので元の色になる (#737) */
+  --soft-text: rgba(247, 251, 255, 0.9);
 }
 
 /* ===== Reset ===== */
@@ -278,7 +280,7 @@ body::before {
   font-family: 'Space Mono', monospace;
   font-size: calc(9px * var(--font-scale));
   letter-spacing: 0.18em;
-  color: rgba(232, 244, 253, 0.5);
+  color: var(--soft-text, rgba(232, 244, 253, 0.5));
   text-transform: uppercase;
 }
 
@@ -404,7 +406,7 @@ body::before {
 .accessibility-option {
   border: 1px solid rgba(255, 255, 255, 0.08);
   background: rgba(255, 255, 255, 0.02);
-  color: rgba(232, 244, 253, 0.84);
+  color: var(--soft-text, rgba(232, 244, 253, 0.84));
   padding: 8px 12px;
   font-size: calc(13px * var(--font-scale));
   line-height: 1.4;
@@ -813,7 +815,7 @@ a:not(.link-item) > .ext-note { display: inline; margin-top: 0; font-size: inher
   display: flex;
   gap: 12px;
   font-size: calc(13px * var(--font-scale));
-  color: rgba(232, 244, 253, 0.8);
+  color: var(--soft-text, rgba(232, 244, 253, 0.8));
   margin-bottom: 8px;
 }
 .experiment-steps li::before {
@@ -839,6 +841,13 @@ a:not(.link-item) > .ext-note { display: inline; margin-top: 0; font-size: inher
   margin: 12px 0;
   font-size: calc(13px * var(--font-scale));
   color: rgba(232, 244, 253, 0.75);
+}
+
+.note-list {
+  margin: 10px 0 10px 20px;
+  font-size: calc(13px * var(--font-scale));
+  color: var(--soft-text, rgba(232, 244, 253, 0.75));
+  line-height: 2.2;
 }
 
 .spoiler-warn {

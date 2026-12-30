@@ -352,7 +352,7 @@ const captionId = caption ? `diagram-cap-${id}` : undefined;
 
   .science-diagram-title {
     font-size: calc(13px * var(--font-scale));
-    color: rgba(232, 244, 253, 0.88);
+    color: var(--soft-text, rgba(232, 244, 253, 0.88));
   }
 
   .science-diagram-svg {
@@ -393,7 +393,7 @@ const captionId = caption ? `diagram-cap-${id}` : undefined;
   .diagram-label,
   .diagram-caption {
     font-family: 'Space Mono', monospace;
-    fill: rgba(232, 244, 253, 0.82);
+    fill: var(--soft-text, rgba(232, 244, 253, 0.82));
   }
 
   .diagram-label {
