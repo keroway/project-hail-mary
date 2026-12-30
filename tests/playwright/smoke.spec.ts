@@ -184,6 +184,39 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
   });
 }
 
+for (const [path, heroCount] of [
+  ["/physics/", 7],
+  ["/chemistry/", 3],
+  ["/biology/", 4],
+  ["/math/", 4],
+] as const) {
+  test(`${path} のクリック操作がない画像は pointer カーソルを出さない (#741)`, async ({
+    page,
+  }) => {
+    // ロック中の画像は DOM に無いので、全解放してから検査する
+    await page.addInitScript(() => {
+      window.localStorage.setItem("hailmary-chapter", "25");
+    });
+    await page.goto(path);
+    const heroes = page.locator(".phase-hero");
+    await expect(heroes).toHaveCount(heroCount);
+    for (const hero of await heroes.all()) {
+      await expect(hero).toHaveCSS("cursor", "auto");
+    }
+  });
+}
+
+test("/story/ のロック項目は表示されない not-allowed カーソルを指定しない (#741)", async ({
+  page,
+}) => {
+  await page.goto("/story/");
+  const locked = page.locator(".timeline-item.is-locked");
+  await expect(locked).toHaveCount(6);
+  for (const item of await locked.all()) {
+    await expect(item).toHaveCSS("cursor", "auto");
+  }
+});
+
 test("/404 ページがカスタム 404 コンテンツを表示する", async ({ page }) => {
   const errors: string[] = [];
   const pageErrors: string[] = [];
