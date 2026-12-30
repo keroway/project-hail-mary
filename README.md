@@ -129,10 +129,10 @@ pnpm run dev
 
 ## CI / PR チェック
 
-`main` 向けの Pull Request を作成すると `.github/workflows/ci.yml` が実行されます（`src/**` 等コードに影響する変更のみ、以下のジョブが走ります）。
+`main` 向けの Pull Request を作成すると `.github/workflows/ci.yml` が実行されます。Lint はコード（`src/**` 等）に影響する変更に加えて、Markdown だけの変更でも走ります。ほかのジョブはコードに影響する変更のときだけ走ります。
 
 1. **Lint** — `pnpm run lint`（Biome）・`typos` によるタイポ検査・`pnpm run test:unit`（Vitest ユニットテスト）
-2. **Typecheck** — `pnpm run check`（`astro check` による型チェック。`tsconfig.json` の `include` に従い `src/` と `tests/` の両方が対象）
+2. **Typecheck** — `pnpm run check`（`astro check` による型チェック。`tsconfig.json` の `include` に従い `src/`・`tests/` と、ルートの `cloudflare.config.ts`・`playwright.config.ts`・`vitest.config.ts` が対象）
 3. **Build** — `pnpm run build`
 4. **E2E Smoke Tests** — `pnpm run test:e2e`（Playwright、全ページ smoke + axe-core によるアクセシビリティ検査）
 5. **Preview Deploy** — `cf workers versions create` による Cloudflare Workers へのプレビューバージョンのアップロード（プレビュー URL を PR にコメント。必須チェックではない）
