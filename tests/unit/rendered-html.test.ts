@@ -361,29 +361,45 @@ describe("生成 HTML の出典一覧", () => {
   });
 });
 
+// 参照属性の有無によらず全図を列挙し、図ごとに自身の空でない説明段落を
+// 参照しているかを調べる（#727）。template 内の図も含む。
+function diagramsOf(html: string): { id?: string; problem?: string }[] {
+  const blocks =
+    html.match(
+      /<svg\b[^>]*\bclass="science-diagram-svg\b[\s\S]*?<\/figure>/g
+    ) ?? [];
+  return blocks.map((block, i) => {
+    const ref = block.match(/^<svg\b[^>]*\saria-describedby="([^"]*)"/)?.[1];
+    const [, id, text] =
+      block.match(
+        /<p\b(?=[^>]*\bclass="science-diagram-caption\b)(?=[^>]*\sid="([^"]*)")[^>]*>([\s\S]*?)<\/p>/
+      ) ?? [];
+    return ref && ref === id && text.trim()
+      ? { id }
+      : { problem: `図${i}: aria-describedby=${ref} 説明段落=${id}` };
+  });
+}
+
+const diagramProblems = (html: string) =>
+  diagramsOf(html).flatMap(({ problem }) => problem ?? []);
+
 // 科学図のキャプション id は再ビルドで変わらないようにする（#583）。
 describe("生成 HTML の科学図のキャプション", () => {
-  const captionRefs = (html: string) =>
-    [...htmlTags(html)].flatMap(({ name, attrs }) =>
-      name === "svg" && attrs.has("aria-describedby")
-        ? [attrs.get("aria-describedby")]
-        : []
-    );
-  const captionIds = (html: string) =>
-    [...htmlTags(html)].flatMap(({ name, attrs }) =>
-      name === "p" && attrs.get("class")?.includes("science-diagram-caption")
-        ? [attrs.get("id")]
-        : []
-    );
+  const captionIds = (html: string) => diagramsOf(html).map(({ id }) => id);
 
-  it.each(["physics", "math", "biology", "chemistry"] as const)(
+  it.each([
+    ["physics", 5],
+    ["math", 1],
+    ["biology", 1],
+    ["chemistry", 1],
+  ] as const)(
     "%s の各図は自身のキャプションを一意な id で参照し、再描画でも変わらない",
-    async (page) => {
+    async (page, count) => {
       const html = rendered.get(page) ?? "";
       const ids = captionIds(html);
-      expect(ids.length).toBeGreaterThan(0);
-      expect(captionRefs(html)).toEqual(ids);
-      expect(new Set(ids).size).toBe(ids.length);
+      expect(diagramProblems(html)).toEqual([]);
+      expect(ids.length).toBe(count);
+      expect(new Set(ids).size).toBe(count);
 
       const container = await AstroContainer.create({
         astroConfig: { site: "https://example.com" },
@@ -392,6 +408,28 @@ describe("生成 HTML の科学図のキャプション", () => {
       expect(captionIds(again)).toEqual(ids);
     }
   );
+
+  it("1図の参照属性と説明段落が同時に消えれば検出する", () => {
+    const html = rendered.get("physics") ?? "";
+    const [{ id }] = diagramsOf(html);
+    const broken = html
+      .replace(` aria-describedby="${id}"`, "")
+      .replace(new RegExp(`<p\\b[^>]*\\sid="${id}"[^>]*>[\\s\\S]*?</p>`), "");
+    expect(broken).not.toContain(`"${id}"`);
+    expect(diagramProblems(broken)).toEqual([
+      "図0: aria-describedby=undefined 説明段落=undefined",
+    ]);
+  });
+
+  it("空の説明段落を検出する", () => {
+    const html = rendered.get("math") ?? "";
+    const broken = html.replace(
+      /(<p\b[^>]*class="science-diagram-caption\b[^>]*>)[\s\S]*?<\/p>/,
+      "$1 </p>"
+    );
+    expect(broken).not.toBe(html);
+    expect(diagramProblems(broken)).toHaveLength(1);
+  });
 });
 
 // alt の有無は axe が見るが、内容が画像と合っているかは見ないため固定する（#564）。
