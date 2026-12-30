@@ -508,7 +508,6 @@ h1 {
   margin-bottom: 24px;
   opacity: 0.5;
   filter: brightness(0.45) saturate(0.6);
-  cursor: pointer;
   transition: opacity var(--transition-expressive), filter var(--transition-expressive), transform var(--transition-expressive);
 }
 .phase-hero:hover {
@@ -1178,7 +1177,6 @@ html[data-contrast='high'] .link-desc {
 /* Locked timeline item */
 .timeline-item.is-locked {
   opacity: 0.5;
-  cursor: not-allowed;
   pointer-events: none;
 }
 .timeline-item.is-locked:hover { transform: none; }
