@@ -613,7 +613,9 @@ function heroLoadingProblems(html: string): string[] {
     const loading = attrs.get("loading");
     const priority = attrs.get("fetchpriority");
     const ok =
-      i === 0 ? loading === "eager" && priority === "high" : loading === "lazy";
+      i === 0
+        ? loading === "eager" && priority === "high"
+        : loading === "lazy" && priority !== "high";
     return ok ? [] : [`${i}: loading=${loading} fetchpriority=${priority}`];
   });
 }
@@ -641,6 +643,18 @@ describe("生成 HTML の hero 画像の読み込み優先度", () => {
     expect(broken).not.toBe(html);
     expect(heroLoadingProblems(broken)).toEqual([
       expect.stringMatching(/^1: loading=eager /),
+    ]);
+  });
+
+  it("後続の fetchpriority=high を検出する", () => {
+    const html = rendered.get("physics") ?? "";
+    const broken = html.replace(
+      'loading="lazy"',
+      'loading="lazy" fetchpriority="high"'
+    );
+    expect(broken).not.toBe(html);
+    expect(heroLoadingProblems(broken)).toEqual([
+      "1: loading=lazy fetchpriority=high",
     ]);
   });
 });
