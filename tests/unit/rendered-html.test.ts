@@ -46,12 +46,13 @@ const TOKEN =
 // 生成 HTML の開始タグを列挙する。SpoilerGate の中身は <template> に入るので、
 // inTemplate は「解放前の文書ツリーに現れない」ことを表す。
 // citationKey は、そのタグを囲む出典一覧のキー。
+// sectionId は、そのタグを囲む div のうち id を持つ最も内側のもの（節）の id。
 function* htmlTags(html: string) {
   let templates = 0;
-  const divKeys: (string | undefined)[] = [];
+  const divs: { key?: string; id?: string }[] = [];
   for (const [raw, , name, rest] of html.matchAll(TOKEN)) {
     if (raw.startsWith("</template")) templates--;
-    if (raw.startsWith("</div")) divKeys.pop();
+    if (raw.startsWith("</div")) divs.pop();
     if (!name) continue;
     const attrs = new Map<string, string>();
     for (const [, key, value] of rest.matchAll(
@@ -59,9 +60,12 @@ function* htmlTags(html: string) {
     )) {
       attrs.set(key, value ?? "");
     }
-    if (name === "div") divKeys.push(attrs.get("data-citation-key"));
-    const citationKey = divKeys.find(Boolean);
-    yield { name, attrs, inTemplate: templates > 0, citationKey };
+    if (name === "div") {
+      divs.push({ key: attrs.get("data-citation-key"), id: attrs.get("id") });
+    }
+    const citationKey = divs.find((div) => div.key)?.key;
+    const sectionId = divs.findLast((div) => div.id)?.id;
+    yield { name, attrs, inTemplate: templates > 0, citationKey, sectionId };
     if (name === "template") templates++;
   }
 }
@@ -98,6 +102,16 @@ function missingCitationLinks(htmlOf: (page: string) => string): string[] {
         attrs.get("href")?.replaceAll("&#38;", "&") === c.url
     );
     return linked ? [] : [`${key} ${c.url}`];
+  });
+}
+
+// キーと異なるページ・節に置かれた出典一覧（#745）。
+function misplacedCitationLists(page: string, html: string): string[] {
+  return [...htmlTags(html)].flatMap(({ attrs, sectionId }) => {
+    const key = attrs.get("data-citation-key");
+    return !key || key === `${page}:${sectionId}`
+      ? []
+      : [`${key} の掲載先: ${page}:${sectionId}`];
   });
 }
 
@@ -450,6 +464,37 @@ describe("生成 HTML の出典一覧", () => {
         page === "physics" ? broken : (rendered.get(page) ?? "")
       )
     ).toEqual([`physics:phase01 ${target?.url}`]);
+  });
+
+  it.each(Object.keys(PAGES))(
+    "%s の各一覧は、キーが示す節の中にある",
+    (page) => {
+      expect(misplacedCitationLists(page, rendered.get(page) ?? "")).toEqual(
+        []
+      );
+    }
+  );
+
+  it("2つの一覧がキーとリンクごと入れ替われば検出する", () => {
+    const physics = rendered.get("physics") ?? "";
+    const [first, second] = ["phase01", "phase02"].map(
+      (id) =>
+        physics.match(
+          new RegExp(
+            `<div\\b[^>]*\\bdata-citation-key="physics:${id}"[\\s\\S]*?</div>\\s*</div>`
+          )
+        )?.[0] ?? ""
+    );
+    expect(first).not.toBe("");
+    expect(second).not.toBe("");
+    const broken = physics
+      .replace(first, "<!--swap-->")
+      .replace(second, () => first)
+      .replace("<!--swap-->", () => second);
+    expect(misplacedCitationLists("physics", broken)).toEqual([
+      "physics:phase02 の掲載先: physics:phase01",
+      "physics:phase01 の掲載先: physics:phase02",
+    ]);
   });
 });
 
