@@ -134,6 +134,35 @@ test.describe("初回訪問オンボーディング", () => {
     await expect(page.locator("#onboarding-guide")).toBeVisible();
   });
 
+  test("「はじめる」で閉じると、再読み込み後もダイアログとガイドが出ない(#765)", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    await expect(page.locator("#chapter-dialog")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await page.locator("#og-close").click();
+    await expect(page.locator("#onboarding-guide")).toBeHidden();
+
+    await page.reload();
+
+    await expect(page.locator("#onboarding-guide")).toBeHidden();
+    await expect(page.locator("#chapter-dialog")).toBeHidden();
+  });
+
+  test("「はじめる」を押さずに再読み込みすると、ダイアログは開かずガイドが表示される(#765)", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    await expect(page.locator("#chapter-dialog")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.locator("#onboarding-guide")).toBeVisible();
+
+    await page.reload();
+
+    await expect(page.locator("#onboarding-guide")).toBeVisible();
+    await expect(page.locator("#chapter-dialog")).toBeHidden();
+  });
+
   test("localStorageへの保存が失敗しても、閉じたガイドは同一タブのトップ再訪で再表示されない(#363)", async ({
     page,
   }) => {
