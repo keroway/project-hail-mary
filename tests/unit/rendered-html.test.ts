@@ -216,7 +216,8 @@ function brokenFragmentLinks(
     if (name !== "a") return [];
     return [attrs.get("href"), attrs.get("data-original-href")].filter(
       (href): href is string => {
-        const match = href?.match(/^(\/(?:(\w+)\/)?)?#(.*)$/);
+        // クエリは読み飛ばし、節 ID は照合する（#749）。
+        const match = href?.match(/^(\/(?:(\w+)\/)?)?(?:\?[^#]*)?#(.*)$/);
         if (!match) return false;
         const [, path, dir, id] = match;
         const target = path ? (dir ?? "index") : page;
@@ -264,6 +265,18 @@ describe("生成 HTML のアンカーリンク", () => {
     expect(broken).not.toBe(html);
     expect(brokenFragmentLinks("physics", broken, htmlOf)).toEqual([wrong]);
   });
+
+  it.each(["/physics/?x=1", "/?x=1", "?x=1"])(
+    "クエリ付きリンク %s も節 ID を照合する",
+    (base) => {
+      const id = base === "/physics/?x=1" ? "phase01" : "main-content";
+      const link = (hash: string) => `<a href="${base}#${hash}">a</a>`;
+      expect(brokenFragmentLinks("physics", link(id), htmlOf)).toEqual([]);
+      expect(
+        brokenFragmentLinks("physics", link("missing999"), htmlOf)
+      ).toEqual([`${base}#missing999`]);
+    }
+  );
 
   it("main 以外を指す本文スキップリンクを検出する", () => {
     const html = htmlOf("physics");
