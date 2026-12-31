@@ -1246,6 +1246,19 @@ html:not([data-motion='reduced']) .nav-home.active {
 .scroll-reveal:nth-child(5) { --reveal-delay: 0.32s; }
 .scroll-reveal:nth-child(6) { --reveal-delay: 0.40s; }
 
+/* 印刷では画面に入っていない節も表示する (#769) */
+@media print {
+  .scroll-reveal:not(.is-visible) {
+    opacity: 1;
+    translate: none;
+    transition: none;
+  }
+  /* 出現前でもロック項目は半透明のままにする（直前の規則と同じ詳細度で後に置く） */
+  .timeline-item.is-locked {
+    opacity: 0.5;
+  }
+}
+
 /* ===== Floating mascot ===== */
 .scroll-mascot {
   position: fixed;

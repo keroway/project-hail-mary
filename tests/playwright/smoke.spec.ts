@@ -118,6 +118,41 @@ test("動きを少なめにすると画面外の本文ブロックも最初か�
   }
 });
 
+for (const path of ["/", "/story/", "/physics/"]) {
+  test(`${path} を印刷するとスクロールしていない本文ブロックも表示される (#769)`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await page.addInitScript(() => {
+      window.localStorage.setItem("hailmary-chapter", "25");
+    });
+    await page.goto(path);
+    const targets = page.locator(REVEAL_TARGETS);
+    await expect(targets.last()).toHaveCSS("opacity", "0");
+
+    await page.emulateMedia({ media: "print" });
+    for (const target of await targets.all()) {
+      await expect(target).toHaveCSS("opacity", "1");
+      await expect(target).toHaveCSS("translate", "none");
+    }
+  });
+}
+
+test("/story/ を印刷してもロック項目は半透明のままになる (#769)", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/story/");
+  const locked = page.locator(".timeline-item.is-locked");
+  await expect(locked).toHaveCount(6);
+  // 出現前の項目があること(印刷用の規則が打ち消す対象)を先に確認する
+  await expect(locked.last()).not.toHaveClass(/is-visible/);
+  await page.emulateMedia({ media: "print" });
+  for (const item of await locked.all()) {
+    await expect(item).toHaveCSS("opacity", "0.5");
+  }
+});
+
 // 出現演出の CSS が部品側の指定を上書きしないことを検査する (#709)
 for (const { path, selector } of [
   { path: "/", selector: ".subject-card" },
