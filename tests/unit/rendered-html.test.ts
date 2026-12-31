@@ -1276,10 +1276,9 @@ const NOT_FOUND_CARDS = [
 ];
 
 function notFoundCards(html: string): string[] {
-  // コメントアウトされたカードは描画されないので、先に除く。
-  const body = html.replace(/<!--[\s\S]*?-->/g, "");
-  return [...body.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a>/g)]
-    .filter(([, attrs]) => /\bclass="subject-card["\s]/.test(attrs))
+  // コメントアウトされたカードは描画されないので、コメントごと読み飛ばす。
+  return [...html.matchAll(/<!--[\s\S]*?-->|<a\b([^>]*)>([\s\S]*?)<\/a>/g)]
+    .filter(([, attrs = ""]) => /\bclass="subject-card["\s]/.test(attrs))
     .map(([, attrs, body]) => {
       const href = attrs.match(/\bhref="([^"]*)"/)?.[1];
       const title = body.match(/<h2\b[^>]*>([\s\S]*?)<\/h2>/)?.[1].trim();
