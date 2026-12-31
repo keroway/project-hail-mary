@@ -1276,7 +1276,9 @@ const NOT_FOUND_CARDS = [
 ];
 
 function notFoundCards(html: string): string[] {
-  return [...html.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a>/g)]
+  // コメントアウトされたカードは描画されないので、先に除く。
+  const body = html.replace(/<!--[\s\S]*?-->/g, "");
+  return [...body.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a>/g)]
     .filter(([, attrs]) => /\bclass="subject-card["\s]/.test(attrs))
     .map(([, attrs, body]) => {
       const href = attrs.match(/\bhref="([^"]*)"/)?.[1];
@@ -1291,6 +1293,16 @@ describe("生成 HTML の 404 の教科カード", () => {
 
   it("各教科の見出しと遷移先の組が1件ずつある", () => {
     expect(notFoundCards(rendered.get("404") ?? "")).toEqual(NOT_FOUND_CARDS);
+  });
+
+  it("コメントアウトされたカードは数えない", () => {
+    const html = rendered.get("404") ?? "";
+    const broken = html.replace(
+      /<a\b[^>]*href="\/biology\/" class="subject-card"[\s\S]*?<\/a>/,
+      "<!--$&-->"
+    );
+    expect(broken).not.toBe(html);
+    expect(notFoundCards(broken)).toEqual(NOT_FOUND_CARDS.slice(0, 3));
   });
 
   it("物理学編の遷移先だけが化学編に変われば検出する", () => {
