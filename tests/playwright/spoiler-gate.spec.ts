@@ -501,6 +501,58 @@ test.describe("SpoilerGate: 読了章に応じたネタバレロックの開閉"
     ).toBe("0");
   });
 
+  // ナビのリンクによる ClientRouter 遷移では、astro:page-load でのゲート再適用が必要（#764）
+  async function navigateByNav(
+    page: import("@playwright/test").Page,
+    path: string
+  ) {
+    await setChapter(page, 25);
+    // トップの読了章ダイアログが開くとナビを押せないため、表示済みにしておく
+    await page.addInitScript(() => {
+      window.sessionStorage.setItem("hailmary-dialog-shown", "true");
+    });
+    await page.goto("/");
+    await expect(page.locator("#nav-chapter-status")).toHaveText("第25章まで");
+    await page.evaluate(() => {
+      (window as unknown as { __noReload: boolean }).__noReload = true;
+    });
+
+    await page.locator(`.site-nav a.nav-link[href="${path}"]`).click();
+    await expect(page).toHaveURL(path);
+  }
+
+  const wasNotReloaded = (page: import("@playwright/test").Page) =>
+    page.evaluate(
+      () => (window as unknown as { __noReload?: boolean }).__noReload === true
+    );
+
+  test("ナビで物理ページへ遷移した先でもゲートが解放される（#764）", async ({
+    page,
+  }) => {
+    await navigateByNav(page, "/physics/");
+
+    for (const id of ["#phase05", "#phase06"]) {
+      const gate = page.locator(id);
+      await expect(gate).toHaveClass(/is-unlocked/);
+      await expect(gate.locator(".phase-title")).toBeVisible();
+    }
+    expect(await wasNotReloaded(page)).toBe(true);
+  });
+
+  test("ナビでstoryページへ遷移した先でも章条件付き6項目が解放される（#764）", async ({
+    page,
+  }) => {
+    await navigateByNav(page, "/story/");
+
+    const items = page.locator(".timeline-item[data-min-chapter]");
+    await expect(items).toHaveCount(6);
+    for (const item of await items.all()) {
+      await expect(item).toHaveAttribute("href", /.+/);
+      await expect(item.locator(".tl-title")).not.toHaveText("???");
+    }
+    expect(await wasNotReloaded(page)).toBe(true);
+  });
+
   const boundaries = [
     { chapter: 8, mid: false, late: false },
     { chapter: 9, mid: true, late: false },
