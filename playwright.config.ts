@@ -5,6 +5,8 @@ const PORT = parseInt(process.env.PORT ?? "4323", 10);
 export default defineConfig({
   testDir: "./tests/playwright",
   fullyParallel: true,
+  // test.only が残ると残りの E2E が飛ぶため、CI では失敗にする (#768)。
+  forbidOnly: !!process.env.CI,
   reporter: "html",
   use: {
     baseURL: `http://localhost:${PORT}`,

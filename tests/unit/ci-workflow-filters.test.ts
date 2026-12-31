@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { join, matchesGlob } from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import cloudflareConfig from "../../cloudflare.config";
 
 const WORKFLOWS_DIR = join(__dirname, "../../.github/workflows");
@@ -149,6 +149,16 @@ it("cloudflare.config.ts の 404 処理と公開先の設定を保つ", () => {
       assets: { notFoundHandling: "404-page" },
     },
   });
+});
+
+// test.only が残った spec があると残りの E2E が黙って飛ぶ (#768)。
+// 設定は import 時に CI を読むため、環境変数を差し替えてから読み直す。
+it("playwright.config.ts は CI で test.only を失敗にする", async () => {
+  vi.stubEnv("CI", "true");
+  vi.resetModules();
+  const { default: config } = await import("../../playwright.config");
+  vi.unstubAllEnvs();
+  expect(config.forbidOnly).toBe(true);
 });
 
 // docs を code に混ぜると文書だけで build・deploy まで起動するため、
