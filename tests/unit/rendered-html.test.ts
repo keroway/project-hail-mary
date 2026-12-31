@@ -1266,6 +1266,61 @@ describe("生成 HTML のトップの教科カード", () => {
   });
 });
 
+// 404 の教科カードも手書きなので、見出しと遷移先の組を照合する（#750）。
+// 重複は残し、並び順は問わない。
+const NOT_FOUND_CARDS = [
+  "化学編 /chemistry/",
+  "数学編 /math/",
+  "物理学編 /physics/",
+  "生物編 /biology/",
+];
+
+function notFoundCards(html: string): string[] {
+  return [...html.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a>/g)]
+    .filter(([, attrs]) => /\bclass="subject-card["\s]/.test(attrs))
+    .map(([, attrs, body]) => {
+      const href = attrs.match(/\bhref="([^"]*)"/)?.[1];
+      const title = body.match(/<h2\b[^>]*>([\s\S]*?)<\/h2>/)?.[1].trim();
+      return `${title} ${href}`;
+    })
+    .sort();
+}
+
+describe("生成 HTML の 404 の教科カード", () => {
+  const card = (href: string) => `href="${href}" class="subject-card"`;
+
+  it("各教科の見出しと遷移先の組が1件ずつある", () => {
+    expect(notFoundCards(rendered.get("404") ?? "")).toEqual(NOT_FOUND_CARDS);
+  });
+
+  it("物理学編の遷移先だけが化学編に変われば検出する", () => {
+    const html = rendered.get("404") ?? "";
+    const broken = html.replace(card("/physics/"), card("/chemistry/"));
+    expect(broken).not.toBe(html);
+    expect(notFoundCards(broken)).toEqual([
+      "化学編 /chemistry/",
+      "数学編 /math/",
+      "物理学編 /chemistry/",
+      "生物編 /biology/",
+    ]);
+  });
+
+  it("2教科の遷移先が入れ替われば検出する", () => {
+    const html = rendered.get("404") ?? "";
+    const broken = html
+      .replace(card("/physics/"), "<!--swap-->")
+      .replace(card("/chemistry/"), card("/physics/"))
+      .replace("<!--swap-->", card("/chemistry/"));
+    expect(broken).not.toBe(html);
+    expect(notFoundCards(broken)).toEqual([
+      "化学編 /physics/",
+      "数学編 /math/",
+      "物理学編 /chemistry/",
+      "生物編 /biology/",
+    ]);
+  });
+});
+
 // ストーリー順の項目は手書きなので、教科ページの節の抜けを照合する（#648）。
 // notes の節はストーリー順の対象外。
 describe("生成 HTML のストーリー順の網羅", () => {
