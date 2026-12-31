@@ -97,6 +97,7 @@ project-hail-mary/
 │       ├── diagram-hohmann-label.test.ts
 │       ├── diagram-pendulum-arc.test.ts
 │       ├── diagram-pendulum-length.test.ts
+│       ├── diagram-photosynthesis-label.test.ts
 │       ├── diagram-relativity-scale.test.ts
 │       ├── diagram-scale-selector.test.ts
 │       ├── diagram-spectrum-order.test.ts

@@ -71,6 +71,7 @@ tests/
     ├── diagram-hohmann-label.test.ts # ScienceDiagram のホーマン遷移図の「遷移軌道」が外側の円の内側で遷移楕円の弧の近くにあることを検証
     ├── diagram-pendulum-arc.test.ts # ScienceDiagram の振り子の破線・おもりが支点中心の同一円弧上にあることを検証
     ├── diagram-pendulum-length.test.ts # ScienceDiagram の振り子の長さ L の寸法線が支点から静止時のおもりの中心までであることを検証
+    ├── diagram-photosynthesis-label.test.ts # ScienceDiagram の光合成図の「ATP / NADPH」が「大きめ」でも左右の箱の枠線に重ならないことを検証
     ├── diagram-relativity-scale.test.ts # ScienceDiagram の時間の遅れ図で矢印長の比が約7年対約1年に一致することを検証
     ├── diagram-scale-selector.test.ts # global.css の data-diagram-scale='large' のルールで図の文字倍率が標準より大きいことを検証
     ├── diagram-spectrum-order.test.ts # ScienceDiagram の分光図で可視光が短波長側から紫→赤の順で、赤外線が赤より長波長側にあることを検証
