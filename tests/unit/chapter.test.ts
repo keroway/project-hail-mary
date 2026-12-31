@@ -121,9 +121,9 @@ describe("statusLabel", () => {
     expect(statusLabel(24)).toBe("第24章まで読了（中盤の内容まで解除）");
   });
 
-  it("1章以上9章未満は序盤の文言", () => {
-    expect(statusLabel(1)).toBe("第1章まで読了（序盤の内容まで解除）");
-    expect(statusLabel(8)).toBe("第8章まで読了（序盤の内容まで解除）");
+  it("1章以上9章未満は解除なしの文言", () => {
+    expect(statusLabel(1)).toBe("第1章まで読了（ネタバレ解除なし）");
+    expect(statusLabel(8)).toBe("第8章まで読了（ネタバレ解除なし）");
   });
 
   // スライダーのドラッグ中は未読の章の文言も表示されるため、全章で伏せる
