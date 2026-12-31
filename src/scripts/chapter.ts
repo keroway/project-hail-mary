@@ -105,7 +105,8 @@ export function statusLabel(chapter: number): string {
   if (chapter >= MAX_CHAPTER) return "全部読了（すべてのネタバレ解除）";
   if (chapter >= 25) return `第${chapter}章まで読了（終盤の内容まで解除）`;
   if (chapter >= 9) return `第${chapter}章まで読了（中盤の内容まで解除）`;
-  return `第${chapter}章まで読了（序盤の内容まで解除）`;
+  // 最初のゲートは第9章で開くため、第1〜8章では解除されるものがない
+  return `第${chapter}章まで読了（ネタバレ解除なし）`;
 }
 
 /**
