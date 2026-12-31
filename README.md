@@ -39,9 +39,13 @@ project-hail-mary/
 ├── AGENTS.md                        # Codex 等エージェント向け（CLAUDE.md のシンボリックリンク）
 ├── docs/
 │   ├── cloudflare-workers-setup.md        # Cloudflare Workers のデプロイ手順
+│   ├── image-credits.md                   # 画像の提供元・SHA-256 の台帳
 │   └── reusable-workflow-sha-pinning.md   # 再利用ワークフローのSHA固定運用
 ├── public/
-│   └── _headers                    # Cloudflare セキュリティヘッダー
+│   ├── _headers                    # Cloudflare セキュリティヘッダー
+│   ├── favicon.svg                 # ファビコン
+│   ├── og-image.png                # 共有カード画像
+│   └── robots.txt                  # クローラー向け設定
 ├── renovate.json                    # 依存更新設定（npm / GitHub Actions）
 ├── src/
 │   ├── assets/
@@ -168,6 +172,7 @@ Cloudflare 側のビルド設定は不要です（ビルドは Actions 側で行
 - 本文更新は `src/pages/*.astro`
 - 共通UIやネタバレ制御は `src/layouts/BaseLayout.astro` と `src/components/SpoilerGate.astro`
 - 章読了状態は `localStorage` の `hailmary-chapter` を使って保持
+- `src/assets/images/` の画像を追加・差し替えたら `docs/image-credits.md` を更新（記載漏れと SHA-256 の不一致はユニットテストで失敗する）
 
 ## ライセンス
 
