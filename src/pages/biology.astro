@@ -183,7 +183,7 @@ import BaseLayout from "../layouts/BaseLayout.astro";
       <h3 class="block-label">📖 ストーリー</h3>
       タウ・セチまでの旅は約4年（船内時間）。閉鎖空間で意識を保ったまま過ごせば、精神崩壊や乗組員同士の衝突が避けられない。ミッションリーダーのストラットは「医学的誘発昏睡（suspended animation）」を選択する。ただしこの昏睡には特殊な遺伝子マーカーを持つ人しか耐えられず、その持ち主は約7,000人に1人（世界で約100万人）という。グレースはその適性保持者だった。他の2名の乗組員は昏睡中に死亡し、グレースだけが生き残った。
     </div>
-    <SpoilerGate minChapter={25} label="第25章以降のネタバレ" hint="グレースが船に乗った経緯に関する、終盤の展開を含みます。">
+    <SpoilerGate minChapter={25} hint="グレースが船に乗った経緯に関する、終盤の展開を含みます。">
       <div class="important-note">
         📖 グレースは任務を拒否したため強制的に昏睡させられ、<strong>逆行性健忘薬</strong>（過去の記憶をさかのぼって消す薬）まで投与されて船に乗せられた。映画版では、この健忘薬投与の描写は簡略化されている。
       </div>
@@ -232,7 +232,7 @@ import BaseLayout from "../layouts/BaseLayout.astro";
   <div class="section-divider"><span class="divider-label">— BIO LOG —</span></div>
 
   <!-- BIO 03 — SPOILER ch9 -->
-  <SpoilerGate id="bio03" minChapter={9} label="第9章以降のネタバレ">
+  <SpoilerGate id="bio03" minChapter={9}>
     <div class="phase">
       <Image class="phase-hero" src={bi03} alt="海中の生命——収斂進化の例" loading="lazy" />
       <div class="phase-header">
@@ -302,7 +302,7 @@ import BaseLayout from "../layouts/BaseLayout.astro";
   <div class="section-divider"><span class="divider-label">— BIO LOG —</span></div>
 
   <!-- BIO 05 — SPOILER ch25 -->
-  <SpoilerGate id="bio05" minChapter={25} label="第25章以降のネタバレ">
+  <SpoilerGate id="bio05" minChapter={25}>
     <div class="phase">
       <div class="phase-header">
         <div class="phase-number">BIO 05</div>
