@@ -1384,6 +1384,50 @@ describe("生成 HTML の教科ページの節 ID", () => {
   });
 });
 
+// ロック中の見出しの章番号は、解放判定に使う data-min-chapter と一致させる（#757）。
+function gateTitles(html: string): { min?: string; title?: string }[] {
+  return html
+    .split('class="spoiler-gate"')
+    .slice(1)
+    .map((gate) => ({
+      min: gate.match(/^[^>]*\bdata-min-chapter="(\d+)"/)?.[1],
+      title: gate
+        .match(/class="spoiler-gate-title"[^>]*>([\s\S]*?)<\/div>/)?.[1]
+        .trim(),
+    }));
+}
+
+function gateTitleProblems(page: string, html: string): string[] {
+  return gateTitles(html).flatMap(({ min, title }) =>
+    min && title === `第${min}章以降のネタバレ`
+      ? []
+      : [`${page}: data-min-chapter=${min} 見出し=${title}`]
+  );
+}
+
+describe("生成 HTML の SpoilerGate の見出し", () => {
+  const htmlOf = (page: string) => rendered.get(page) ?? "";
+
+  it("すべてのゲートで見出しの章番号が data-min-chapter と一致する", () => {
+    const pages = Object.keys(PAGES);
+    expect(
+      pages.flatMap((page) => gateTitles(htmlOf(page))).length
+    ).toBeGreaterThan(0);
+    expect(
+      pages.flatMap((page) => gateTitleProblems(page, htmlOf(page)))
+    ).toEqual([]);
+  });
+
+  it("見出しだけが異なるゲートを検出する", () => {
+    const html = htmlOf("math");
+    const broken = html.replace("第9章以降のネタバレ", "第25章以降のネタバレ");
+    expect(broken).not.toBe(html);
+    expect(gateTitleProblems("math", broken)).toEqual([
+      "math: data-min-chapter=9 見出し=第25章以降のネタバレ",
+    ]);
+  });
+});
+
 describe("描画されない条件分岐の回帰ケース", () => {
   it("定数 false の分岐はアンカーにも出典一覧にも数えない", () => {
     expect(anchorsOf(fixture).has("phase01")).toBe(false);
