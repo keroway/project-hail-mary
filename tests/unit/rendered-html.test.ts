@@ -167,6 +167,27 @@ function storyLinks(html: string): string[] {
   );
 }
 
+// ストーリー順の各項目の表示コードと遷移先の組。
+function storyItems(html: string): { code?: string; href?: string }[] {
+  return [...html.matchAll(/<!--[\s\S]*?-->|<a\b([^>]*)>([\s\S]*?)<\/a>/g)]
+    .filter(([, attrs = ""]) => /\bclass="timeline-item["\s]/.test(attrs))
+    .map(([, attrs, body]) => ({
+      code: body.match(/class="tl-code"[^>]*>([^<]*)</)?.[1].trim(),
+      href: (attrs.match(/\sdata-original-href="([^"]*)"/) ??
+        attrs.match(/\shref="([^"]*)"/))?.[1],
+    }));
+}
+
+// 「PHYSICS · PHASE 01」の遷移先は /physics/#phase01（#778）。
+function storyCodeMismatches(html: string): string[] {
+  return storyItems(html).flatMap(({ code, href }) => {
+    const [, page, prefix, num] = code?.match(/^(\w+) · (\w+) (\d+)$/) ?? [];
+    return page && href === `/${page}/#${prefix}${num}`.toLowerCase()
+      ? []
+      : [`${code}: ${href}`];
+  });
+}
+
 describe("生成 HTML の検査対象ページ", () => {
   it("src/pages の通常ページと 404 が PAGES と一致する", () => {
     const files = readdirSync("src/pages", { recursive: true }).map(String);
@@ -203,6 +224,43 @@ describe("生成 HTML のストーリー順リンク", () => {
       return !anchorsOf(rendered.get(page) ?? "").has(id);
     });
     expect(broken).toEqual([]);
+  });
+
+  it("各項目の表示コードと遷移先の節が一致する", () => {
+    const html = rendered.get("story") ?? "";
+    expect(storyItems(html).map(({ href }) => href)).toEqual(storyLinks(html));
+    expect(storyCodeMismatches(html)).toEqual([]);
+  });
+
+  it.each([
+    [
+      "章条件なし",
+      "href",
+      "/physics/#phase01",
+      "/physics/#phase02",
+      [
+        "PHYSICS · PHASE 01: /physics/#phase02",
+        "PHYSICS · PHASE 02: /physics/#phase01",
+      ],
+    ],
+    [
+      "章条件付き",
+      "data-original-href",
+      "/chemistry/#chem03",
+      "/math/#math01",
+      [
+        "CHEMISTRY · CHEM 03: /math/#math01",
+        "MATH · MATH 01: /chemistry/#chem03",
+      ],
+    ],
+  ])("%sの2項目の遷移先の入れ替えを検出する", (_, attr, a, b, expected) => {
+    const html = rendered.get("story") ?? "";
+    const broken = html
+      .replace(`${attr}="${a}"`, "<!--swap-->")
+      .replace(`${attr}="${b}"`, `${attr}="${a}"`)
+      .replace("<!--swap-->", `${attr}="${b}"`);
+    expect(broken).not.toBe(html);
+    expect(storyCodeMismatches(broken)).toEqual(expected);
   });
 });
 
