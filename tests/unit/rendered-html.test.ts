@@ -1521,6 +1521,71 @@ describe("生成 HTML の SpoilerGate の見出し", () => {
   });
 });
 
+// ストーリー順の ACT 見出しの章案内は、同じ見出しの data-min-chapter と一致させる（#782）。
+// 章条件のない ACT 1・2 は対象外。
+function gatedActHeaders(html: string): { min: string; range?: string }[] {
+  return [
+    ...html.matchAll(
+      /<!--[\s\S]*?-->|<div\b([^>]*\bclass="act-header["\s][^>]*)>([\s\S]*?)<\/div>/g
+    ),
+  ].flatMap(([, attrs = "", body]) => {
+    const min = attrs.match(/\sdata-min-chapter="(\d+)"/)?.[1];
+    if (!min) return [];
+    // コメントアウトされた章案内は描画されないので、コメントごと読み飛ばす。
+    const range = [
+      ...body.matchAll(
+        /<!--[\s\S]*?-->|<span\b[^>]*\bclass="act-range"[^>]*>([^<]*)</g
+      ),
+    ]
+      .find(([, text]) => text !== undefined)?.[1]
+      .trim();
+    return [{ min, range }];
+  });
+}
+
+function actRangeProblems(html: string): string[] {
+  return gatedActHeaders(html).flatMap(({ min, range }) =>
+    range === `第${min}章以降`
+      ? []
+      : [`data-min-chapter=${min} 章案内=${range}`]
+  );
+}
+
+describe("生成 HTML のストーリー順の ACT 見出し", () => {
+  const story = () => rendered.get("story") ?? "";
+  const range = (min: number) => `>第${min}章以降</span>`;
+
+  it("章条件のある見出しの章案内が data-min-chapter と一致する", () => {
+    expect(gatedActHeaders(story()).map(({ min }) => min)).toEqual(["9", "25"]);
+    expect(actRangeProblems(story())).toEqual([]);
+  });
+
+  it("章案内だけの入れ替えを検出する", () => {
+    const html = story();
+    const broken = html
+      .replace(range(9), "<!--swap-->")
+      .replace(range(25), range(9))
+      .replace("<!--swap-->", range(25));
+    expect(broken).not.toBe(html);
+    expect(actRangeProblems(broken)).toEqual([
+      "data-min-chapter=9 章案内=第25章以降",
+      "data-min-chapter=25 章案内=第9章以降",
+    ]);
+  });
+
+  it.each([
+    ["削除", ""],
+    ["コメントアウト", "<!--$&-->"],
+  ])("章案内の%sを欠落として検出する", (_, replacement) => {
+    const html = story();
+    const broken = html.replace(/<span\b[^>]*>第9章以降<\/span>/, replacement);
+    expect(broken).not.toBe(html);
+    expect(actRangeProblems(broken)).toEqual([
+      "data-min-chapter=9 章案内=undefined",
+    ]);
+  });
+});
+
 // 装飾の絵文字アイコンは支援技術から隠す（WCAG 2.2 SC 1.1.1, #773）。
 // ゲート内（template 内）の要素も対象にする。
 const ICON_CLASSES = [
