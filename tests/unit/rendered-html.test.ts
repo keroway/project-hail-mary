@@ -1535,6 +1535,89 @@ describe("生成 HTML の教科ページの節 ID", () => {
   });
 });
 
+// 節の表示番号は節 ID と一致させる（id="bio04" なら「BIO 04」, #786）。
+// MAP の節は id がないので対象外。
+const NUMBERED_PAGES = { ...SECTION_ID_PREFIXES, notes: "note" };
+
+// ゲート内を含む全 phase-number の表示文字列と、それを囲む節の id。
+function phaseNumbers(html: string) {
+  return [...htmlTags(html)]
+    .filter(({ attrs }) =>
+      attrs.get("class")?.split(/\s+/).includes("phase-number")
+    )
+    .map(({ sectionId, index }) => ({
+      sectionId,
+      label: html
+        .slice(index)
+        .match(/^[^>]*>([^<]*)</)?.[1]
+        .trim(),
+    }));
+}
+
+function numberedSectionIds(prefix: string, html: string): string[] {
+  const pattern = new RegExp(`^${prefix}\\d+$`);
+  return [...htmlTags(html)]
+    .map(({ attrs }) => attrs.get("id") ?? "")
+    .filter((id) => pattern.test(id));
+}
+
+function phaseNumberProblems(page: string, html: string): string[] {
+  const prefix = NUMBERED_PAGES[page as keyof typeof NUMBERED_PAGES];
+  const numbers = phaseNumbers(html);
+  return numberedSectionIds(prefix, html).flatMap((id) => {
+    const expected = `${prefix.toUpperCase()} ${id.slice(prefix.length)}`;
+    const labels = numbers
+      .filter(({ sectionId }) => sectionId === id)
+      .map(({ label }) => label);
+    return labels.length === 1 && labels[0] === expected
+      ? []
+      : [`${page}#${id}: ${labels.join(", ") || "なし"}`];
+  });
+}
+
+describe("生成 HTML の節の表示番号", () => {
+  const htmlOf = (page: string) => rendered.get(page) ?? "";
+
+  it.each(Object.entries(NUMBERED_PAGES))(
+    "%s の各節の表示番号が節 ID と一致する",
+    (page, prefix) => {
+      const html = htmlOf(page);
+      const ids = numberedSectionIds(prefix, html);
+      expect(ids.length).toBeGreaterThan(0);
+      // 節の id が欠けると検査から漏れるので、MAP 以外の番号の件数も照合する。
+      expect(
+        phaseNumbers(html).filter(({ label }) => label !== "MAP")
+      ).toHaveLength(ids.length);
+      expect(phaseNumberProblems(page, html)).toEqual([]);
+    }
+  );
+
+  it("通常節の番号の入れ替えを検出する", () => {
+    const html = htmlOf("physics");
+    const broken = html
+      .replace(">PHASE 01<", "><!--swap--><")
+      .replace(">PHASE 02<", ">PHASE 01<")
+      .replace("<!--swap-->", "PHASE 02");
+    expect(broken).not.toBe(html);
+    expect(phaseNumberProblems("physics", broken)).toEqual([
+      "physics#phase01: PHASE 02",
+      "physics#phase02: PHASE 01",
+    ]);
+  });
+
+  it("ゲート内の番号の欠落を検出する", () => {
+    const html = htmlOf("biology");
+    const broken = html.replace(
+      /<div\b[^>]*\bclass="phase-number"[^>]*>BIO 03<\/div>/,
+      ""
+    );
+    expect(broken).not.toBe(html);
+    expect(phaseNumberProblems("biology", broken)).toEqual([
+      "biology#bio03: なし",
+    ]);
+  });
+});
+
 // ロック中の見出しの章番号は、解放判定に使う data-min-chapter と一致させる（#757）。
 function gateTitles(html: string): { min?: string; title?: string }[] {
   return html
