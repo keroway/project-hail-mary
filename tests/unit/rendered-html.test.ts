@@ -531,6 +531,65 @@ describe("生成 HTML の共通ナビの現在地", () => {
   });
 });
 
+// 共通ナビは手書きなので、表示名と遷移先の組を照合する（#787）。
+// 重複は残し、並び順は問わない。
+const NAV_LINKS = [
+  "HAIL MARY /",
+  "ストーリー順 /story/",
+  "余談 /notes/",
+  "化学 /chemistry/",
+  "数学 /math/",
+  "物理 /physics/",
+  "生物 /biology/",
+];
+
+function navLinks(html: string): string[] {
+  // コメントアウトされたリンクは描画されないので、コメントごと読み飛ばす。
+  return [...html.matchAll(/<!--[\s\S]*?-->|<a\b([^>]*)>([\s\S]*?)<\/a>/g)]
+    .filter(([, attrs = ""]) => /\sdata-nav-link(?=[\s=]|$)/.test(attrs))
+    .map(([, attrs, body]) => {
+      const href = attrs.match(/\shref="([^"]*)"/)?.[1];
+      return `${body.trim()} ${href}`;
+    })
+    .sort();
+}
+
+describe("生成 HTML の共通ナビの表示名", () => {
+  const htmlOf = (page: string) => rendered.get(page) ?? "";
+
+  it.each(Object.keys(PAGES))(
+    "%s は各表示名と遷移先の組を1件ずつ持つ",
+    (page) => {
+      expect(navLinks(htmlOf(page))).toEqual(NAV_LINKS);
+    }
+  );
+
+  it("物理と化学の表示名だけの交換を検出する", () => {
+    const html = htmlOf("physics");
+    const broken = html
+      .replace(">物理</a>", "><!--swap--></a>")
+      .replace(">化学</a>", ">物理</a>")
+      .replace("<!--swap-->", "化学");
+    expect(broken).not.toBe(html);
+    expect(navLinks(broken)).toEqual(
+      [
+        ...NAV_LINKS.filter((link) => !/^(物理|化学) /.test(link)),
+        "化学 /physics/",
+        "物理 /chemistry/",
+      ].sort()
+    );
+  });
+
+  it("リンク1件の欠落を検出する", () => {
+    const html = htmlOf("physics");
+    const broken = html.replace(/<a\b[^>]*>余談<\/a>/, "");
+    expect(broken).not.toBe(html);
+    expect(navLinks(broken)).toEqual(
+      NAV_LINKS.filter((link) => link !== "余談 /notes/")
+    );
+  });
+});
+
 describe("生成 HTML の出典一覧", () => {
   it("citations.ts の全 URL とタイトルの組が対応する節の一覧にリンクとして描画される", () => {
     expect(missingCitationLinks((page) => rendered.get(page) ?? "")).toEqual(
