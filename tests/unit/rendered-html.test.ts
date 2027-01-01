@@ -1531,10 +1531,13 @@ function gatedActHeaders(html: string): { min: string; range?: string }[] {
   ].flatMap(([, attrs = "", body]) => {
     const min = attrs.match(/\sdata-min-chapter="(\d+)"/)?.[1];
     if (!min) return [];
-    // コメントアウトされた章案内は描画されないので、先に除く。
-    const range = body
-      .replace(/<!--[\s\S]*?-->/g, "")
-      .match(/<span\b[^>]*\bclass="act-range"[^>]*>([^<]*)</)?.[1]
+    // コメントアウトされた章案内は描画されないので、コメントごと読み飛ばす。
+    const range = [
+      ...body.matchAll(
+        /<!--[\s\S]*?-->|<span\b[^>]*\bclass="act-range"[^>]*>([^<]*)</g
+      ),
+    ]
+      .find(([, text]) => text !== undefined)?.[1]
       .trim();
     return [{ min, range }];
   });
