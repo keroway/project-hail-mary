@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { experimental_AstroContainer as AstroContainer } from "astro/container";
 import sharp from "sharp";
 import { beforeAll, describe, expect, it } from "vitest";
-import { citations } from "../../src/data/citations";
+import { type Citation, citations } from "../../src/data/citations";
 import NotFound from "../../src/pages/404.astro";
 import Biology from "../../src/pages/biology.astro";
 import Chemistry from "../../src/pages/chemistry.astro";
@@ -50,7 +50,7 @@ const TOKEN =
 function* htmlTags(html: string) {
   let templates = 0;
   const divs: { key?: string; id?: string }[] = [];
-  for (const [raw, , name, rest] of html.matchAll(TOKEN)) {
+  for (const { 0: raw, 2: name, 3: rest, index } of html.matchAll(TOKEN)) {
     if (raw.startsWith("</template")) templates--;
     if (raw.startsWith("</div")) divs.pop();
     if (!name) continue;
@@ -65,7 +65,8 @@ function* htmlTags(html: string) {
     }
     const citationKey = divs.find((div) => div.key)?.key;
     const sectionId = divs.findLast((div) => div.id)?.id;
-    yield { name, attrs, inTemplate: templates > 0, citationKey, sectionId };
+    const inTemplate = templates > 0;
+    yield { name, attrs, inTemplate, citationKey, sectionId, index };
     if (name === "template") templates++;
   }
 }
@@ -90,16 +91,30 @@ function citationKeysOf(html: string): Set<string> {
   return keys;
 }
 
-// citations.ts の URL のうち、対応する節の出典一覧にリンクがないもの。
-function missingCitationLinks(htmlOf: (page: string) => string): string[] {
-  return citations.flatMap((c) => {
+// アンカー内の link-title の表示文字列。start はアンカーの開始位置。
+function linkTitleAt(html: string, start: number): string | undefined {
+  const anchor = html.slice(start, html.indexOf("</a>", start));
+  const title = anchor.match(
+    /<span\b[^>]*\bclass="link-title"[^>]*>([^<]*)<\/span>/
+  )?.[1];
+  return title === undefined ? undefined : decodeText(title);
+}
+
+// citations.ts のうち、対応する節の出典一覧に、URL と表示タイトルの組が
+// 同じアンカーとして描画されていないもの（#783）。
+function missingCitationLinks(
+  htmlOf: (page: string) => string,
+  list: readonly Citation[] = citations
+): string[] {
+  return list.flatMap((c) => {
     const key = `${c.page}:${c.phaseId}`;
-    const linked = [...htmlTags(htmlOf(c.page))].some(
-      ({ name, attrs, citationKey }) =>
+    const html = htmlOf(c.page);
+    const linked = [...htmlTags(html)].some(
+      ({ name, attrs, citationKey, index }) =>
         name === "a" &&
         citationKey === key &&
-        // Astro は属性値の & を &#38; にエスケープする。
-        attrs.get("href")?.replaceAll("&#38;", "&") === c.url
+        decodeText(attrs.get("href") ?? "") === c.url &&
+        linkTitleAt(html, index) === c.title
     );
     return linked ? [] : [`${key} ${c.url}`];
   });
@@ -517,10 +532,53 @@ describe("生成 HTML の共通ナビの現在地", () => {
 });
 
 describe("生成 HTML の出典一覧", () => {
-  it("citations.ts の全 URL が対応する節の一覧にリンクとして描画される", () => {
+  it("citations.ts の全 URL とタイトルの組が対応する節の一覧にリンクとして描画される", () => {
     expect(missingCitationLinks((page) => rendered.get(page) ?? "")).toEqual(
       []
     );
+  });
+
+  const phase01 = ["nist-gravity-constant", "newton-principia-archive"].map(
+    (id) => citations.find((c) => c.id === id) as Citation
+  );
+  const withPhysics = (broken: string) => (page: string) =>
+    page === "physics" ? broken : (rendered.get(page) ?? "");
+
+  it("同じ一覧の2件の URL だけが入れ替われば検出する", () => {
+    const physics = rendered.get("physics") ?? "";
+    const [a, b] = phase01.map(({ url }) => `href="${url}"`);
+    const broken = physics
+      .replace(a, "<!--swap-->")
+      .replace(b, () => a)
+      .replace("<!--swap-->", () => b);
+    expect(broken).not.toBe(physics);
+    expect(missingCitationLinks(withPhysics(broken))).toEqual(
+      phase01.map(({ url }) => `physics:phase01 ${url}`)
+    );
+  });
+
+  it("タイトルが欠ければ検出する", () => {
+    const physics = rendered.get("physics") ?? "";
+    const [{ title, url }] = phase01;
+    const broken = physics.replace(`>${title}</span>`, "></span>");
+    expect(broken).not.toBe(physics);
+    expect(missingCitationLinks(withPhysics(broken))).toEqual([
+      `physics:phase01 ${url}`,
+    ]);
+  });
+
+  it("href とタイトルの文字参照は戻してから比較する", () => {
+    const citation: Citation = {
+      id: "ref",
+      page: "physics",
+      phaseId: "phase01",
+      title: `R&D "x"`,
+      url: "https://example.com/?a=1&b=2",
+      type: "paper",
+    };
+    const html =
+      '<div data-citation-key="physics:phase01"><a href="https://example.com/?a=1&#38;b=2"><span class="link-title">R&#38;D &#34;x&#34;</span></a></div>';
+    expect(missingCitationLinks(() => html, [citation])).toEqual([]);
   });
 
   it("一覧の目印が残っていても、リンクが1件欠ければ検出する", () => {
@@ -1021,7 +1079,7 @@ function declaredDescription(source: string): string | undefined {
   }
 }
 
-// 属性値の文字参照を1回だけ戻す（Astro は & を &#38; などにする）。
+// 属性値と本文の文字参照を1回だけ戻す（Astro は & を &#38; などにする）。
 const ENTITIES: Record<string, string> = {
   "&#38;": "&",
   "&amp;": "&",
@@ -1031,7 +1089,7 @@ const ENTITIES: Record<string, string> = {
   "&lt;": "<",
   "&gt;": ">",
 };
-const decodeAttr = (value: string) =>
+const decodeText = (value: string) =>
   value.replace(/&(?:#\d+|\w+);/g, (ref) => ENTITIES[ref] ?? ref);
 
 function descriptionProblems(
@@ -1062,7 +1120,7 @@ function descriptionProblems(
         .filter(
           ({ attrs }) => (attrs.get("property") ?? attrs.get("name")) === key
         )
-        .map(({ attrs }) => decodeAttr(attrs.get("content") ?? ""));
+        .map(({ attrs }) => decodeText(attrs.get("content") ?? ""));
     }
     for (const [key, values] of Object.entries(outputs)) {
       if (values.length !== 1 || values[0] !== expected) {
@@ -1152,7 +1210,7 @@ function titleProblems(
     // 本文の SVG にも <title> があり得るので、head だけを見る。
     const head = html.slice(0, html.indexOf("</head>"));
     const titles = [...head.matchAll(/<title>([\s\S]*?)<\/title>/g)].map(
-      ([, text]) => decodeAttr(text)
+      ([, text]) => decodeText(text)
     );
     const [title] = titles;
     if (titles.length !== 1 || !title.trim()) {
@@ -1174,7 +1232,7 @@ function titleProblems(
         .filter(
           ({ attrs }) => (attrs.get("property") ?? attrs.get("name")) === key
         )
-        .map(({ attrs }) => decodeAttr(attrs.get("content") ?? ""));
+        .map(({ attrs }) => decodeText(attrs.get("content") ?? ""));
     }
     for (const [key, values] of Object.entries(outputs)) {
       if (values.length !== 1 || values[0] !== title) {
