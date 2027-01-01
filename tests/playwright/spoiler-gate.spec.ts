@@ -344,6 +344,24 @@ test.describe("SpoilerGate: 読了章に応じたネタバレロックの開閉"
     await expect(lockedItem.locator(".tl-meta")).toHaveText("第25章以降に解放");
   });
 
+  test("モバイル幅でもナビの読了章の値が「読了章」の文脈つきで支援技術に残る（#774）", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 375, height: 800 });
+    await setChapter(page, 9);
+    await page.goto("/");
+
+    await expect(page.locator("#nav-chapter-status")).toHaveText("第9章まで");
+    // display: none だとアクセシビリティツリーから消え、ここに現れない
+    const snapshot = await page.locator(".nav-status").ariaSnapshot();
+    expect(snapshot).toContain("読了章");
+    expect(snapshot).toContain("第9章まで");
+    // generic ロールには aria-label を付けない
+    await expect(page.locator("#nav-chapter-status")).not.toHaveAttribute(
+      "aria-label"
+    );
+  });
+
   test("別タブ相当のstorageイベントでトップの読了章バー・設定欄・ナビが同期する（#266）", async ({
     page,
   }) => {

@@ -116,7 +116,7 @@ export function statusLabel(chapter: number): string {
 export function updateNavIndicator(chapter: number): void {
   const el = document.getElementById("nav-chapter-status");
   if (!el) return;
-  const text = navLabel(chapter);
-  el.textContent = text;
-  el.setAttribute("aria-label", `現在の読了章設定: ${text}`);
+  // role の無い div には aria-label で名前を付けられない（WAI-ARIA 1.2 の generic）。
+  // 文脈は隣の .nav-status-label の本文テキストで伝える。
+  el.textContent = navLabel(chapter);
 }
