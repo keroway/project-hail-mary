@@ -1324,16 +1324,16 @@ describe("生成 HTML のトップの教科カード", () => {
   });
 });
 
-// 404 の教科カードも手書きなので、見出しと遷移先の組を照合する（#750）。
+// トップと 404 の教科カードは手書きなので、見出しと遷移先の組を照合する（#750, #779）。
 // 重複は残し、並び順は問わない。
-const NOT_FOUND_CARDS = [
+const SUBJECT_CARDS = [
   "化学編 /chemistry/",
   "数学編 /math/",
   "物理学編 /physics/",
   "生物編 /biology/",
 ];
 
-function notFoundCards(html: string): string[] {
+function subjectCards(html: string): string[] {
   // コメントアウトされたカードは描画されないので、コメントごと読み飛ばす。
   return [...html.matchAll(/<!--[\s\S]*?-->|<a\b([^>]*)>([\s\S]*?)<\/a>/g)]
     .filter(([, attrs = ""]) => /\bclass="subject-card["\s]/.test(attrs))
@@ -1349,7 +1349,7 @@ describe("生成 HTML の 404 の教科カード", () => {
   const card = (href: string) => `href="${href}" class="subject-card"`;
 
   it("各教科の見出しと遷移先の組が1件ずつある", () => {
-    expect(notFoundCards(rendered.get("404") ?? "")).toEqual(NOT_FOUND_CARDS);
+    expect(subjectCards(rendered.get("404") ?? "")).toEqual(SUBJECT_CARDS);
   });
 
   it("コメントアウトされたカードは数えない", () => {
@@ -1359,14 +1359,14 @@ describe("生成 HTML の 404 の教科カード", () => {
       "<!--$&-->"
     );
     expect(broken).not.toBe(html);
-    expect(notFoundCards(broken)).toEqual(NOT_FOUND_CARDS.slice(0, 3));
+    expect(subjectCards(broken)).toEqual(SUBJECT_CARDS.slice(0, 3));
   });
 
   it("物理学編の遷移先だけが化学編に変われば検出する", () => {
     const html = rendered.get("404") ?? "";
     const broken = html.replace(card("/physics/"), card("/chemistry/"));
     expect(broken).not.toBe(html);
-    expect(notFoundCards(broken)).toEqual([
+    expect(subjectCards(broken)).toEqual([
       "化学編 /chemistry/",
       "数学編 /math/",
       "物理学編 /chemistry/",
@@ -1381,7 +1381,42 @@ describe("生成 HTML の 404 の教科カード", () => {
       .replace(card("/chemistry/"), card("/physics/"))
       .replace("<!--swap-->", card("/chemistry/"));
     expect(broken).not.toBe(html);
-    expect(notFoundCards(broken)).toEqual([
+    expect(subjectCards(broken)).toEqual([
+      "化学編 /physics/",
+      "数学編 /math/",
+      "物理学編 /chemistry/",
+      "生物編 /biology/",
+    ]);
+  });
+});
+
+describe("生成 HTML のトップの教科カードの見出し", () => {
+  const title = (name: string) => `>${name}</h2>`;
+
+  it("各教科の見出しと遷移先の組が1件ずつある", () => {
+    expect(subjectCards(rendered.get("index") ?? "")).toEqual(SUBJECT_CARDS);
+  });
+
+  it("見出し1件が別の教科と重複すれば検出する", () => {
+    const html = rendered.get("index") ?? "";
+    const broken = html.replace(title("物理学編"), title("化学編"));
+    expect(broken).not.toBe(html);
+    expect(subjectCards(broken)).toEqual([
+      "化学編 /chemistry/",
+      "化学編 /physics/",
+      "数学編 /math/",
+      "生物編 /biology/",
+    ]);
+  });
+
+  it("2枚の見出しが入れ替われば検出する", () => {
+    const html = rendered.get("index") ?? "";
+    const broken = html
+      .replace(title("物理学編"), "<!--swap-->")
+      .replace(title("化学編"), title("物理学編"))
+      .replace("<!--swap-->", title("化学編"));
+    expect(broken).not.toBe(html);
+    expect(subjectCards(broken)).toEqual([
       "化学編 /physics/",
       "数学編 /math/",
       "物理学編 /chemistry/",
