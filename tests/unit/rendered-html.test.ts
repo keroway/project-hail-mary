@@ -1428,6 +1428,46 @@ describe("生成 HTML の SpoilerGate の見出し", () => {
   });
 });
 
+// 装飾の絵文字アイコンは支援技術から隠す（WCAG 2.2 SC 1.1.1, #773）。
+// ゲート内（template 内）の要素も対象にする。
+const ICON_CLASSES = [
+  "link-icon",
+  "person-icon",
+  "spoiler-gate-icon",
+  "cs-status-icon",
+];
+
+function iconsOf(html: string): { icon: string; hidden: boolean }[] {
+  return [...htmlTags(html)].flatMap(({ attrs }) =>
+    (attrs.get("class")?.split(/\s+/) ?? [])
+      .filter((name) => ICON_CLASSES.includes(name))
+      .map((icon) => ({ icon, hidden: attrs.get("aria-hidden") === "true" }))
+  );
+}
+
+const exposedIcons = (page: string, html: string) =>
+  iconsOf(html).flatMap(({ icon, hidden }) =>
+    hidden ? [] : [`${page}: ${icon}`]
+  );
+
+describe("生成 HTML の装飾絵文字アイコン", () => {
+  it("全ページのアイコンが aria-hidden=true を持つ", () => {
+    const pages = [...rendered];
+    const found = new Set(
+      pages.flatMap(([, html]) => iconsOf(html).map(({ icon }) => icon))
+    );
+    expect([...found].sort()).toEqual([...ICON_CLASSES].sort());
+    expect(pages.flatMap(([page, html]) => exposedIcons(page, html))).toEqual(
+      []
+    );
+  });
+
+  it("template 内の1件の aria-hidden 欠落を検出する", () => {
+    const html = '<template><span class="link-icon">▶</span></template>';
+    expect(exposedIcons("p", html)).toEqual(["p: link-icon"]);
+  });
+});
+
 describe("描画されない条件分岐の回帰ケース", () => {
   it("定数 false の分岐はアンカーにも出典一覧にも数えない", () => {
     expect(anchorsOf(fixture).has("phase01")).toBe(false);
