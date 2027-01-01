@@ -100,8 +100,30 @@ function linkTitleAt(html: string, start: number): string | undefined {
   return title === undefined ? undefined : decodeText(title);
 }
 
-// citations.ts のうち、対応する節の出典一覧に、URL と表示タイトルの組が
-// 同じアンカーとして描画されていないもの（#783）。
+// <br> の区切りは残し、行ごとの前後の空白と改行の違いは無視する。
+const descLines = (lines: string[]) =>
+  lines.map((line) => line.replace(/\s+/g, " ").trim()).join("\n");
+
+// アンカー内の link-desc の表示文字列。
+function linkDescAt(html: string, start: number): string | undefined {
+  const anchor = html.slice(start, html.indexOf("</a>", start));
+  const desc = anchor.match(
+    /<span\b[^>]*\bclass="link-desc"[^>]*>([\s\S]*?)<\/span>/
+  )?.[1];
+  return desc === undefined
+    ? undefined
+    : descLines(desc.split(/<br\b[^>]*>/).map(decodeText));
+}
+
+// データから期待する説明欄。著者と年を 1 行目、注記を 2 行目に出す。
+const citationDesc = ({ authors, year, note }: Citation) =>
+  descLines([
+    [authors, year].filter(Boolean).join(" · "),
+    ...(note ? [note] : []),
+  ]);
+
+// citations.ts のうち、対応する節の出典一覧に、URL・表示タイトル・説明欄
+// （著者・年・注記）の組が同じアンカーとして描画されていないもの（#783, #788）。
 function missingCitationLinks(
   htmlOf: (page: string) => string,
   list: readonly Citation[] = citations
@@ -114,7 +136,8 @@ function missingCitationLinks(
         name === "a" &&
         citationKey === key &&
         decodeText(attrs.get("href") ?? "") === c.url &&
-        linkTitleAt(html, index) === c.title
+        linkTitleAt(html, index) === c.title &&
+        linkDescAt(html, index) === citationDesc(c)
     );
     return linked ? [] : [`${key} ${c.url}`];
   });
@@ -591,7 +614,7 @@ describe("生成 HTML の共通ナビの表示名", () => {
 });
 
 describe("生成 HTML の出典一覧", () => {
-  it("citations.ts の全 URL とタイトルの組が対応する節の一覧にリンクとして描画される", () => {
+  it("citations.ts の全出典の URL・タイトル・説明欄が対応する節の一覧にリンクとして描画される", () => {
     expect(missingCitationLinks((page) => rendered.get(page) ?? "")).toEqual(
       []
     );
@@ -626,17 +649,54 @@ describe("生成 HTML の出典一覧", () => {
     ]);
   });
 
-  it("href とタイトルの文字参照は戻してから比較する", () => {
+  it("同じ一覧の2件の説明欄だけが入れ替われば検出する", () => {
+    const physics = rendered.get("physics") ?? "";
+    const [a, b] = phase01.map(({ title }) => {
+      const after = physics.slice(physics.indexOf(`>${title}</span>`));
+      return (
+        after.match(/<span\b[^>]*\bclass="link-desc"[\s\S]*?<\/span>/)?.[0] ??
+        ""
+      );
+    });
+    const broken = physics
+      .replace(a, "<!--swap-->")
+      .replace(b, () => a)
+      .replace("<!--swap-->", () => b);
+    expect(broken).not.toBe(physics);
+    expect(missingCitationLinks(withPhysics(broken))).toEqual(
+      phase01.map(({ url }) => `physics:phase01 ${url}`)
+    );
+  });
+
+  it.each([
+    ["著者", (c: Citation) => c.authors ?? ""],
+    ["年", (c: Citation) => ` · ${c.year}`],
+    ["注記", (c: Citation) => c.note ?? ""],
+  ])("1件の%sが欠ければ検出する", (_, part) => {
+    const physics = rendered.get("physics") ?? "";
+    const target = phase01[1];
+    const start = physics.indexOf(`>${target.title}</span>`);
+    const broken =
+      physics.slice(0, start) + physics.slice(start).replace(part(target), "");
+    expect(broken).not.toBe(physics);
+    expect(missingCitationLinks(withPhysics(broken))).toEqual([
+      `physics:phase01 ${target.url}`,
+    ]);
+  });
+
+  it("年なしの資料は、文字参照を戻し、改行を無視して比較する", () => {
     const citation: Citation = {
       id: "ref",
       page: "physics",
       phaseId: "phase01",
       title: `R&D "x"`,
+      authors: "A & B",
       url: "https://example.com/?a=1&b=2",
       type: "paper",
+      note: "<注記>",
     };
     const html =
-      '<div data-citation-key="physics:phase01"><a href="https://example.com/?a=1&#38;b=2"><span class="link-title">R&#38;D &#34;x&#34;</span></a></div>';
+      '<div data-citation-key="physics:phase01"><a href="https://example.com/?a=1&#38;b=2"><span class="link-title">R&#38;D &#34;x&#34;</span><span class="link-desc">\n  A &#38; B\n  <br>&lt;注記&gt;\n</span></a></div>';
     expect(missingCitationLinks(() => html, [citation])).toEqual([]);
   });
 
