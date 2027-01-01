@@ -1531,7 +1531,9 @@ function gatedActHeaders(html: string): { min: string; range?: string }[] {
   ].flatMap(([, attrs = "", body]) => {
     const min = attrs.match(/\sdata-min-chapter="(\d+)"/)?.[1];
     if (!min) return [];
+    // コメントアウトされた章案内は描画されないので、先に除く。
     const range = body
+      .replace(/<!--[\s\S]*?-->/g, "")
       .match(/<span\b[^>]*\bclass="act-range"[^>]*>([^<]*)</)?.[1]
       .trim();
     return [{ min, range }];
@@ -1568,12 +1570,12 @@ describe("生成 HTML のストーリー順の ACT 見出し", () => {
     ]);
   });
 
-  it("章案内の欠落を検出する", () => {
+  it.each([
+    ["削除", ""],
+    ["コメントアウト", "<!--$&-->"],
+  ])("章案内の%sを欠落として検出する", (_, replacement) => {
     const html = story();
-    const broken = html.replace(
-      /<span\b[^>]*>第9章以降<\/span>/,
-      "<!--removed-->"
-    );
+    const broken = html.replace(/<span\b[^>]*>第9章以降<\/span>/, replacement);
     expect(broken).not.toBe(html);
     expect(actRangeProblems(broken)).toEqual([
       "data-min-chapter=9 章案内=undefined",
