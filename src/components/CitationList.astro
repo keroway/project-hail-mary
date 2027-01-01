@@ -23,7 +23,7 @@ const typeIcon: Record<string, string> = {
     <div class="link-grid">
       {items.map((c) => (
         <a class="link-item" href={c.url} target="_blank" rel="noopener noreferrer">
-          <span class="link-icon">{typeIcon[c.type] ?? '📄'}</span>
+          <span class="link-icon" aria-hidden="true">{typeIcon[c.type] ?? '📄'}</span>
           <span class="link-text">
             <span class="link-title">{c.title}</span>
             <span class="link-desc">
