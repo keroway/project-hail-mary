@@ -1362,6 +1362,24 @@ function titleProblems(
   });
 }
 
+// 教科ページの文書タイトルの教科名を、section とは独立に書かれた本文の h1 と照合する（#798）。
+// 教科間で section を取り違えると4出力が揃って入れ替わり、titleProblems では検出できない。
+function subjectTitleProblems(htmlOf: (page: string) => string): string[] {
+  return ["physics", "chemistry", "biology", "math"].flatMap((page) => {
+    const html = htmlOf(page);
+    const title = html.match(/<title>([\s\S]*?)<\/title>/)?.[1] ?? "";
+    const h1 = html.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/)?.[1] ?? "";
+    const titleSubject = decodeText(title).split("|")[0].trim();
+    const headingSubject = decodeText(h1.replace(/<[^>]*>/g, " "))
+      .split("—")
+      .at(-1)
+      ?.trim();
+    return headingSubject && titleSubject === headingSubject
+      ? []
+      : [`${page}: 文書タイトルの教科名が本文の見出しと一致しない`];
+  });
+}
+
 describe("生成 HTML のページタイトル", () => {
   const htmlOf = (page: string) => rendered.get(page) ?? "";
   // トップを先頭にして、同名になったページの側を報告する。
@@ -1412,6 +1430,27 @@ describe("生成 HTML のページタイトル", () => {
     expect(broken).not.toBe(physics);
     expect(titleProblems(pages, withPhysics(broken))).toEqual([
       "physics JSON-LD: 文書タイトルと一致しない",
+    ]);
+  });
+
+  it("教科ページの文書タイトルの教科名は本文の見出しと一致する", () => {
+    expect(subjectTitleProblems(htmlOf)).toEqual([]);
+  });
+
+  it("物理と化学の4出力がまとめて入れ替わったら両ページを検出する", () => {
+    const swap = (page: string, other: string) =>
+      htmlOf(page).replaceAll(titleOf(htmlOf(page)), titleOf(htmlOf(other)));
+    const swapped = new Map([
+      ["physics", swap("physics", "chemistry")],
+      ["chemistry", swap("chemistry", "physics")],
+    ]);
+    const brokenOf = (page: string) => swapped.get(page) ?? htmlOf(page);
+    expect(titleOf(brokenOf("physics"))).not.toBe(titleOf(htmlOf("physics")));
+    // 4出力が揃って入れ替わるので、出力間の一致と重複の検査は通る。
+    expect(titleProblems(pages, brokenOf)).toEqual([]);
+    expect(subjectTitleProblems(brokenOf)).toEqual([
+      "physics: 文書タイトルの教科名が本文の見出しと一致しない",
+      "chemistry: 文書タイトルの教科名が本文の見出しと一致しない",
     ]);
   });
 
