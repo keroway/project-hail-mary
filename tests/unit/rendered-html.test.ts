@@ -1896,6 +1896,47 @@ describe("生成 HTML の読了章プリセット", () => {
   });
 });
 
+// トップ本文のボタン型リンクは手書きなので、表示名と遷移先の組を照合する（#797）。
+// 重複は残し、並び順は問わない。
+const TOP_BUTTON_LINKS = [
+  "ストーリー順に読む → /story/",
+  "余談・コラムを読む → /notes/",
+];
+
+function buttonLinks(html: string): string[] {
+  // コメントアウトされたリンクは描画されないので、コメントごと読み飛ばす。
+  return [...html.matchAll(/<!--[\s\S]*?-->|<a\b([^>]*)>([\s\S]*?)<\/a>/g)]
+    .filter(([, attrs = ""]) => /\sclass="btn["\s]/.test(attrs))
+    .map(([, attrs, body]) => {
+      const href = attrs.match(/\shref="([^"]*)"/)?.[1];
+      return `${body.trim()} ${href}`;
+    })
+    .sort();
+}
+
+describe("生成 HTML のトップのボタン型リンク", () => {
+  const index = () => rendered.get("index") ?? "";
+
+  it("各表示名と遷移先の組が1件ずつある", () => {
+    expect(buttonLinks(index())).toEqual(TOP_BUTTON_LINKS);
+  });
+
+  it("2件の遷移先だけの交換を検出する", () => {
+    const html = index();
+    const story = 'href="/story/" class="btn"';
+    const notes = 'href="/notes/" class="btn btn-secondary"';
+    const broken = html
+      .replace(story, "<!--swap-->")
+      .replace(notes, 'href="/story/" class="btn btn-secondary"')
+      .replace("<!--swap-->", 'href="/notes/" class="btn"');
+    expect(broken).not.toBe(html);
+    expect(buttonLinks(broken)).toEqual([
+      "ストーリー順に読む → /notes/",
+      "余談・コラムを読む → /story/",
+    ]);
+  });
+});
+
 // 装飾の絵文字アイコンは支援技術から隠す（WCAG 2.2 SC 1.1.1, #773）。
 // ゲート内（template 内）の要素も対象にする。
 const ICON_CLASSES = [
