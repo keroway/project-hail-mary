@@ -1831,7 +1831,9 @@ describe("生成 HTML の節の表示番号", () => {
 });
 
 // ロック中の見出しの章番号は、解放判定に使う data-min-chapter と一致させる（#757）。
-function gateTitles(html: string): { min?: string; title?: string }[] {
+function gateTitles(
+  html: string
+): { min?: string; title?: string; desc?: string }[] {
   return html
     .split('class="spoiler-gate"')
     .slice(1)
@@ -1840,7 +1842,28 @@ function gateTitles(html: string): { min?: string; title?: string }[] {
       title: gate
         .match(/class="spoiler-gate-title"[^>]*>([\s\S]*?)<\/div>/)?.[1]
         .trim(),
+      desc: gate
+        .match(/class="spoiler-gate-desc"[^>]*>([\s\S]*?)<\/p>/)?.[1]
+        .trim(),
     }));
+}
+
+// 既定の案内文の章表記は、見出しと同じ「第N章」にする（#807）。
+// hint を個別指定したゲートは対象外。
+const DEFAULT_HINT_TAIL = "章以降に登場する展開を含みます";
+
+function defaultHintGates(html: string) {
+  return gateTitles(html).filter(({ desc }) =>
+    desc?.endsWith(DEFAULT_HINT_TAIL)
+  );
+}
+
+function gateHintProblems(page: string, html: string): string[] {
+  return defaultHintGates(html).flatMap(({ min, desc }) =>
+    desc === `第${min}${DEFAULT_HINT_TAIL}`
+      ? []
+      : [`${page}: data-min-chapter=${min} 案内文=${desc}`]
+  );
 }
 
 function gateTitleProblems(page: string, html: string): string[] {
@@ -1871,6 +1894,16 @@ describe("生成 HTML の SpoilerGate の見出し", () => {
     expect(gateTitleProblems("math", broken)).toEqual([
       "math: data-min-chapter=9 見出し=第25章以降のネタバレ",
     ]);
+  });
+
+  it("既定の案内文の章表記が見出しと一致する", () => {
+    const pages = Object.keys(PAGES);
+    expect(
+      pages.flatMap((page) => defaultHintGates(htmlOf(page))).length
+    ).toBeGreaterThan(0);
+    expect(
+      pages.flatMap((page) => gateHintProblems(page, htmlOf(page)))
+    ).toEqual([]);
   });
 });
 
