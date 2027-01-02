@@ -36,20 +36,72 @@ function actualImages(dir: string = IMAGE_DIR): Map<string, Buffer> {
   );
 }
 
+const COLUMNS = [
+  "ファイル",
+  "提供元",
+  "元ページ URL",
+  "ライセンス",
+  "状態",
+  "SHA-256",
+];
+
+type LedgerRow = { line: number; cells: string[] };
+
+function readLedger(): string {
+  return readFileSync(join(ROOT, "docs/image-credits.md"), "utf8");
+}
+
+// 第1列が画像ファイル名の行を、行番号付きで取り出す
+function ledgerRows(source: string): LedgerRow[] {
+  return source.split("\n").flatMap((raw, index) => {
+    const text = raw.trim();
+    if (!text.startsWith("|")) return [];
+    const cells = text
+      .split("|")
+      .slice(1)
+      .map((cell) => cell.trim());
+    // 末尾の区切りが作る空要素だけを除く。区切りの後ろの実データは列数に数える
+    if (text.endsWith("|")) cells.pop();
+    const isHeader = cells[0] === COLUMNS[0];
+    const isSeparator = cells.every((cell) => /^:?-+:?$/.test(cell));
+    return isHeader || isSeparator ? [] : [{ line: index + 1, cells }];
+  });
+}
+
+// 列の過不足・空欄・同一パスの重複行を返す。Map 化すると失われるので先に検査する
+function ledgerProblems(source: string): string[] {
+  const firstLines = new Map<string, number>();
+  return ledgerRows(source).flatMap(({ line, cells }) => {
+    const file = cells[0] ?? "";
+    const problems: string[] = [];
+    const firstLine = firstLines.get(file);
+    if (firstLine === undefined) {
+      firstLines.set(file, line);
+    } else {
+      problems.push(`${file}: ${line}行目が${firstLine}行目と重複`);
+    }
+    if (cells.length !== COLUMNS.length) {
+      problems.push(
+        `${file}: ${line}行目が${cells.length}列(${COLUMNS.length}列必要)`
+      );
+    } else {
+      problems.push(
+        ...COLUMNS.filter((_, i) => cells[i] === "").map(
+          (column) => `${file}: ${line}行目の「${column}」が空欄`
+        )
+      );
+    }
+    return problems;
+  });
+}
+
 // 画像ルートからの相対パス(第1列) → 表の最終列に記録した SHA-256
 function documentedImages(): Map<string, string> {
-  const source = readFileSync(join(ROOT, "docs/image-credits.md"), "utf8");
-  const rows = source
-    .split("\n")
-    .filter((line) => line.startsWith("| "))
-    .map((line) =>
-      line
-        .split("|")
-        .slice(1, -1)
-        .map((cell) => cell.trim())
-    )
-    .filter((cells) => IMAGE_EXT.test(cells[0] ?? ""));
-  return new Map(rows.map((cells) => [cells[0] ?? "", cells.at(-1) ?? ""]));
+  return new Map(
+    ledgerRows(readLedger())
+      .filter(({ cells }) => IMAGE_EXT.test(cells[0] ?? ""))
+      .map(({ cells }) => [cells[0] ?? "", cells.at(-1) ?? ""])
+  );
 }
 
 // 記録と内容が一致しない画像を、現在のハッシュ付きで返す(台帳の更新にそのまま使える)
@@ -71,6 +123,33 @@ describe("docs/image-credits.md", () => {
 
   it("表の SHA-256 が画像の内容と一致する", () => {
     expect(staleImages(actualImages(), documentedImages())).toEqual([]);
+  });
+
+  it("表の全行が6列で空欄がなく、パスが重複していない", () => {
+    expect(ledgerProblems(readLedger())).toEqual([]);
+  });
+
+  it("空欄・列欠落・重複行を対象名付きで報告する", () => {
+    const valid = "| a.jpg | 不明 | 不明 | 不明 | 要特定 | hash |";
+
+    expect(ledgerProblems(valid)).toEqual([]);
+    expect(ledgerProblems("| a.jpg |  |\t| 　 | 要特定 | hash |")).toEqual([
+      "a.jpg: 1行目の「提供元」が空欄",
+      "a.jpg: 1行目の「元ページ URL」が空欄",
+      "a.jpg: 1行目の「ライセンス」が空欄",
+    ]);
+    expect(ledgerProblems("| a.jpg | 不明 | 不明 | 要特定 | hash |")).toEqual([
+      "a.jpg: 1行目が5列(6列必要)",
+    ]);
+    expect(ledgerProblems(`${valid}\n${valid}`)).toEqual([
+      "a.jpg: 2行目が1行目と重複",
+    ]);
+    expect(ledgerProblems("|  | 不明 | 不明 | 不明 | 要特定 | hash |")).toEqual(
+      [": 1行目の「ファイル」が空欄"]
+    );
+    expect(ledgerProblems(`${valid} extra`)).toEqual([
+      "a.jpg: 1行目が7列(6列必要)",
+    ]);
   });
 
   it("同名のまま内容が変わった画像を対象名付きで報告する", () => {
