@@ -831,7 +831,7 @@ describe("生成 HTML の科学図のキャプション", () => {
   });
 });
 
-// alt の有無は axe が見るが、内容が画像と合っているかは見ないため固定する（#564）。
+// alt の有無は axe が見るが、内容が画像と合っているかは見ないため固定する（#564, #803）。
 describe("生成 HTML の hero 画像の代替テキスト", () => {
   it.each([
     ["math", "ma04-growth", "X 線などで観測した太陽の合成画像"],
@@ -839,6 +839,15 @@ describe("生成 HTML の hero 画像の代替テキスト", () => {
     ["chemistry", "ch03-air", "打ち上がるロケット"],
     ["biology", "bi02-brain", "らせん状に並ぶ青と紫の板の抽象画像"],
     ["physics", "ph05-waves", "DJ 機材を操作する手"],
+    [
+      "chemistry",
+      "ch01-elements",
+      "ピペットで小さなチューブに液体を分注する様子",
+    ],
+    ["chemistry", "ch02-spectrum", "虹色がにじむグラデーション"],
+    ["biology", "bi03-evolution", "日の差す海中のサンゴと小魚の群れ"],
+    ["math", "ma01-prime", "緑の文字が縦に並んで流れる画面"],
+    ["physics", "ph02-pendulum", "数式やグラフ、幾何の図が並ぶ黒い背景"],
   ])("%s の %s は画像の内容を説明する", (page, file, alt) => {
     const alts = [...htmlTags(rendered.get(page) ?? "")]
       .filter(
