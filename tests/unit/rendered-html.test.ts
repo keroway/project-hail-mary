@@ -2109,9 +2109,12 @@ function missingSpoilerNotice(page: string, html: string): string[] {
     ({ attrs }) => attrs.get("class") === "spoiler-gate"
   );
   const header = html.match(/<header\b[^>]*>[\s\S]*?<\/header>/)?.[0] ?? "";
-  const noticed = /<span\b[^>]*\bclass="meta-tag"[^>]*>⚠ ネタバレあり</.test(
-    header.replace(/<!--[\s\S]*?-->/g, "")
-  );
+  // コメントアウトされた予告は描画されないので、コメントごと読み飛ばす。
+  const noticed = [
+    ...header.matchAll(
+      /<!--[\s\S]*?-->|<span\b[^>]*\bclass="meta-tag"[^>]*>([^<]*)</g
+    ),
+  ].some(([, text]) => text?.trim() === "⚠ ネタバレあり");
   return gated && !noticed ? [page] : [];
 }
 
@@ -2122,9 +2125,15 @@ describe("生成 HTML のヘッダーのネタバレ予告", () => {
     ).toEqual([]);
   });
 
-  it("予告の欠落を検出する", () => {
+  it.each([
+    ["削除", ""],
+    ["コメントアウト", "<!--$&-->"],
+  ])("予告の%sを欠落として検出する", (_, replacement) => {
     const html = rendered.get("chemistry") ?? "";
-    const broken = html.replace("⚠ ネタバレあり</span>", "</span>");
+    const broken = html.replace(
+      /<span\b[^>]*>⚠ ネタバレあり<\/span>/,
+      replacement
+    );
     expect(broken).not.toBe(html);
     expect(missingSpoilerNotice("chemistry", broken)).toEqual(["chemistry"]);
   });
