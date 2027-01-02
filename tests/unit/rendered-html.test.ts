@@ -1130,17 +1130,38 @@ function robotsOf(html: string): string[] {
   });
 }
 
-function webPageOf(html: string) {
+function graphOf(html: string) {
   const json = html.match(
     /<script\b[^>]*type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/
   )?.[1];
   const graph: {
     "@type"?: string | string[];
     "@id"?: string;
+    url?: string;
+    isPartOf?: { "@id"?: string };
     name?: string;
     description?: string;
   }[] = JSON.parse(json ?? "{}")["@graph"];
-  return graph.find((node) => node["@id"]?.endsWith("#webpage"));
+  return graph;
+}
+
+function webPageOf(html: string) {
+  return graphOf(html).find((node) => node["@id"]?.endsWith("#webpage"));
+}
+
+// WebSite は1件で、WebPage の isPartOf がそれを指す（#799）。
+function siteGraphProblems(html: string): string[] {
+  const siteId = "https://example.com/#website";
+  const sites = graphOf(html).filter((node) => node["@type"] === "WebSite");
+  const partOf = webPageOf(html)?.isPartOf?.["@id"];
+  return [
+    ...(sites.length === 1 ? [] : [`WebSite が ${sites.length} 件`]),
+    ...sites.flatMap((site) => [
+      ...(site.url === "https://example.com/" ? [] : [`url: ${site.url}`]),
+      ...(site["@id"] === siteId ? [] : [`@id: ${site["@id"]}`]),
+    ]),
+    ...(partOf === siteId ? [] : [`isPartOf: ${partOf}`]),
+  ];
 }
 
 function webPageTypesOf(html: string): string[] {
@@ -1187,6 +1208,30 @@ describe("生成 HTML の検索向けメタ情報", () => {
       "WebPage",
       "LearningResource",
     ]);
+  });
+
+  it.each(Object.keys(PAGES).filter((page) => page !== "404"))(
+    "%s の WebPage.isPartOf はサイトの WebSite を指す",
+    (page) => {
+      expect(siteGraphProblems(rendered.get(page) ?? "")).toEqual([]);
+    }
+  );
+
+  it("WebSite の欠落と isPartOf の参照切れを検出する", () => {
+    const html = rendered.get("physics") ?? "";
+    const website = /\{"@type":"WebSite",[^{}]*\},/;
+    const partOf = '"isPartOf":{"@id":"https://example.com/#website"}';
+    expect(html).toMatch(website);
+    expect(html).toContain(partOf);
+
+    expect(siteGraphProblems(html.replace(website, ""))).toEqual([
+      "WebSite が 0 件",
+    ]);
+    expect(
+      siteGraphProblems(
+        html.replace(partOf, '"isPartOf":{"@id":"https://example.com/#other"}')
+      )
+    ).toEqual(["isPartOf: https://example.com/#other"]);
   });
 });
 
