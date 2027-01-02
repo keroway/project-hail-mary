@@ -1846,6 +1846,56 @@ describe("生成 HTML のストーリー順の ACT 見出し", () => {
   });
 });
 
+// 読了章プリセットは表示文と data-chapter を別々に指定するので、組で照合する（#794）。
+// 補足（cs-preset-note）は主表示に含めない。重複は残し、並び順は問わない。
+const CHAPTER_PRESETS = [
+  "まだ読んでいない 0",
+  "全部読んだ 30",
+  "第25章まで 25",
+  "第8章まで 8",
+  "第9章まで 9",
+];
+
+function chapterPresets(html: string): string[] {
+  // コメントアウトされたボタンは描画されないので、コメントごと読み飛ばす。
+  return [
+    ...html.matchAll(/<!--[\s\S]*?-->|<button\b([^>]*)>([\s\S]*?)<\/button>/g),
+  ]
+    .filter(([, attrs = ""]) => /\bclass="cs-preset["\s]/.test(attrs))
+    .map(([, attrs, body]) => {
+      const chapter = attrs.match(/\sdata-chapter="([^"]*)"/)?.[1];
+      const label = body
+        .replace(/<span\b[^>]*\bclass="cs-preset-note"[^>]*>[^<]*<\/span>/, "")
+        .trim();
+      return `${label} ${chapter}`;
+    })
+    .sort();
+}
+
+describe("生成 HTML の読了章プリセット", () => {
+  const index = () => rendered.get("index") ?? "";
+
+  it("各表示文と章番号の組が1件ずつある", () => {
+    expect(chapterPresets(index())).toEqual(CHAPTER_PRESETS);
+  });
+
+  it("8章と9章の主表示だけの交換を検出する", () => {
+    const html = index();
+    const broken = html
+      .replace(">第8章まで<", "><!--swap--><")
+      .replace(">第9章まで<", ">第8章まで<")
+      .replace("<!--swap-->", "第9章まで");
+    expect(broken).not.toBe(html);
+    expect(chapterPresets(broken)).toEqual([
+      "まだ読んでいない 0",
+      "全部読んだ 30",
+      "第25章まで 25",
+      "第8章まで 9",
+      "第9章まで 8",
+    ]);
+  });
+});
+
 // 装飾の絵文字アイコンは支援技術から隠す（WCAG 2.2 SC 1.1.1, #773）。
 // ゲート内（template 内）の要素も対象にする。
 const ICON_CLASSES = [
