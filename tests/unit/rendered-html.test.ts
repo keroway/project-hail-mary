@@ -2103,6 +2103,33 @@ describe("生成 HTML の装飾絵文字アイコン", () => {
   });
 });
 
+// SpoilerGate を持つページは、ヘッダーでネタバレの存在を予告する（#809）。
+function missingSpoilerNotice(page: string, html: string): string[] {
+  const gated = [...htmlTags(html)].some(
+    ({ attrs }) => attrs.get("class") === "spoiler-gate"
+  );
+  const header = html.match(/<header\b[^>]*>[\s\S]*?<\/header>/)?.[0] ?? "";
+  const noticed = /<span\b[^>]*\bclass="meta-tag"[^>]*>⚠ ネタバレあり</.test(
+    header.replace(/<!--[\s\S]*?-->/g, "")
+  );
+  return gated && !noticed ? [page] : [];
+}
+
+describe("生成 HTML のヘッダーのネタバレ予告", () => {
+  it("SpoilerGate を持つ全ページがヘッダーに予告を出す", () => {
+    expect(
+      [...rendered].flatMap(([page, html]) => missingSpoilerNotice(page, html))
+    ).toEqual([]);
+  });
+
+  it("予告の欠落を検出する", () => {
+    const html = rendered.get("chemistry") ?? "";
+    const broken = html.replace("⚠ ネタバレあり</span>", "</span>");
+    expect(broken).not.toBe(html);
+    expect(missingSpoilerNotice("chemistry", broken)).toEqual(["chemistry"]);
+  });
+});
+
 describe("描画されない条件分岐の回帰ケース", () => {
   it("定数 false の分岐はアンカーにも出典一覧にも数えない", () => {
     expect(anchorsOf(fixture).has("phase01")).toBe(false);
