@@ -53,16 +53,19 @@ function readLedger(): string {
 
 // 第1列が画像ファイル名の行を、行番号付きで取り出す
 function ledgerRows(source: string): LedgerRow[] {
-  return source
-    .split("\n")
-    .map((text, index) => ({
-      line: index + 1,
-      cells: text
-        .split("|")
-        .slice(1, -1)
-        .map((cell) => cell.trim()),
-    }))
-    .filter(({ cells }) => IMAGE_EXT.test(cells[0] ?? ""));
+  return source.split("\n").flatMap((raw, index) => {
+    const text = raw.trim();
+    if (!text.startsWith("|")) return [];
+    const cells = text
+      .split("|")
+      .slice(1)
+      .map((cell) => cell.trim());
+    // 末尾の区切りが作る空要素だけを除く。区切りの後ろの実データは列数に数える
+    if (text.endsWith("|")) cells.pop();
+    const isHeader = cells[0] === COLUMNS[0];
+    const isSeparator = cells.every((cell) => /^:?-+:?$/.test(cell));
+    return isHeader || isSeparator ? [] : [{ line: index + 1, cells }];
+  });
 }
 
 // 列の過不足・空欄・同一パスの重複行を返す。Map 化すると失われるので先に検査する
@@ -95,10 +98,9 @@ function ledgerProblems(source: string): string[] {
 // 画像ルートからの相対パス(第1列) → 表の最終列に記録した SHA-256
 function documentedImages(): Map<string, string> {
   return new Map(
-    ledgerRows(readLedger()).map(({ cells }) => [
-      cells[0] ?? "",
-      cells.at(-1) ?? "",
-    ])
+    ledgerRows(readLedger())
+      .filter(({ cells }) => IMAGE_EXT.test(cells[0] ?? ""))
+      .map(({ cells }) => [cells[0] ?? "", cells.at(-1) ?? ""])
   );
 }
 
@@ -141,6 +143,12 @@ describe("docs/image-credits.md", () => {
     ]);
     expect(ledgerProblems(`${valid}\n${valid}`)).toEqual([
       "a.jpg: 2行目が1行目と重複",
+    ]);
+    expect(ledgerProblems("|  | 不明 | 不明 | 不明 | 要特定 | hash |")).toEqual(
+      [": 1行目の「ファイル」が空欄"]
+    );
+    expect(ledgerProblems(`${valid} extra`)).toEqual([
+      "a.jpg: 1行目が7列(6列必要)",
     ]);
   });
 
